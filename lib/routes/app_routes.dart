@@ -12,4 +12,6 @@ class AppRoutes {
   static const String register = '/register';
   static const String requestedAttendances = '/home/requested_attendances';
   static const String userCard = '/home/user_card';
+  static const String waitingForMatch = '/home/waiting_for_match';
+  static const String activeMatch = '/home/activeMatch';
 }

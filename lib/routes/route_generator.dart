@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:piehme_cup_flutter/screens/active_match_screen.dart';
 import 'package:piehme_cup_flutter/screens/maintenance_screen.dart';
 import 'package:piehme_cup_flutter/screens/my_card.dart';
 import 'package:piehme_cup_flutter/screens/players_store.dart';
@@ -57,6 +58,11 @@ class RouteGenerator {
         final args = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
           builder: (_) => WaitingForOpponentScreen(request: args?['request']),
+        );
+      case AppRoutes.activeMatch:
+        final args = settings.arguments as Map<String, dynamic>?;
+        return MaterialPageRoute(
+          builder: (_) => ActiveMatchScreen(matchId: args?['matchId']),
         );
       default:
       // Handle unknown routes
