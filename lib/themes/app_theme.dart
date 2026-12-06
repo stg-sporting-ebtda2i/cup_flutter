@@ -165,7 +165,7 @@ class AppTheme {
         serverDownBackground:
         'assets/backgrounds/rtbl/server_down_background.png',
         userCardBackground:
-        'assets/backgrounds/rtbl/user_card_background.png',
+        'assets/backgrounds/rtbl/user_card_background.jpg',
       ),
       MainColorsExtension(
         splashScreenTextColor: Color.fromARGB(255, 217, 217, 217),

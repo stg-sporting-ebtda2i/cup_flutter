@@ -72,8 +72,8 @@ class PiehmeCup extends StatelessWidget {
       DeviceOrientation.portraitUp,
     ]);
 
-    return Consumer<ThemeSwitcher>(
-      builder: (context, themeSwitcher, child) {
+    // return Consumer<ThemeSwitcher>(
+    //   builder: (context, themeSwitcher, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: true,
           navigatorKey: NavigationService.navigatorKey,
@@ -81,17 +81,17 @@ class PiehmeCup extends StatelessWidget {
           onGenerateRoute: RouteGenerator.generateRoute,
 
           // Light theme
-          theme: AppTheme.rtglLightTheme,
+          theme: AppTheme.rtblTheme,
 
-          // Dark theme
-          darkTheme: AppTheme.rtglDarkTheme,
+          // // Dark theme
+          // darkTheme: AppTheme.rtglDarkTheme,
 
-          themeMode: themeSwitcher.themeMode,
+          // themeMode: themeSwitcher.themeMode,
 
           // EasyLoading builder
           builder: EasyLoading.init(),
         );
-      },
-    );
+    //   },
+    // );
   }
 }

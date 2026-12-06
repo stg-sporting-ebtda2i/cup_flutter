@@ -8,7 +8,7 @@ import 'package:piehme_cup_flutter/routes/app_routes.dart';
 import 'package:piehme_cup_flutter/themes/backgrounds_extension.dart';
 import 'package:piehme_cup_flutter/themes/main_colors_extension.dart';
 import 'package:piehme_cup_flutter/themes/states_colors_extension.dart';
-import 'package:piehme_cup_flutter/themes/theme_switcher.dart';
+// import 'package:piehme_cup_flutter/themes/theme_switcher.dart';
 import 'package:piehme_cup_flutter/widgets/animated_list_item.dart';
 import 'package:piehme_cup_flutter/widgets/header.dart';
 import 'package:piehme_cup_flutter/services/auth_service.dart';
@@ -42,7 +42,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
         text: 'Are you sure that you want to logout?',
         positiveBtnText: 'Logout',
         positiveBtnAction: () {
-          context.read<HeaderProvider>().stop();
+          context.read<HeaderProvider>().dispose();
           AuthService.logout();
           Navigator.pop(context);
           Navigator.pushReplacementNamed(context, AppRoutes.login);
@@ -76,8 +76,8 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
     final mainColor = Theme.of(
       context,
     ).extension<StatesColorsExtension>()!.textColor;
-    final themeSwitcher = Provider.of<ThemeSwitcher>(context);
-    final isDark = themeSwitcher.isDarkMode(context);
+    // final themeSwitcher = Provider.of<ThemeSwitcher>(context);
+    // final isDark = themeSwitcher.isDarkMode(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -337,7 +337,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
                                 const SizedBox(height: 16),
                                 _buildAboutRow(
                                   icon: Icons.flag_rounded,
-                                  text: 'The Road to Golgotha',
+                                  text: 'Follow The Star',
                                   mainColor: mainColor,
                                 ),
                                 const SizedBox(height: 12),
@@ -355,7 +355,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
                                 const SizedBox(height: 12),
                                 _buildAboutRow(
                                   icon: Icons.phone_android_rounded,
-                                  text: 'Version 3.1.1 • 2026',
+                                  text: 'Version 3.2.0 • 2027',
                                   mainColor: mainColor,
                                 ),
                               ],
@@ -393,24 +393,24 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
                             child: Column(
                               children: [
                                 // Theme Toggle Button (Now inside the box)
-                                _buildThemeToggleButton(
-                                  icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                                  title: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-                                  subtitle: 'Change app appearance',
-                                  onTap: () => themeSwitcher.toggleTheme(),
-                                  color: mainColor,
-                                  mainColor: mainColor,
-                                ),
+                                // _buildThemeToggleButton(
+                                //   icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                                //   title: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                                //   subtitle: 'Change app appearance',
+                                //   onTap: () => themeSwitcher.toggleTheme(),
+                                //   color: mainColor,
+                                //   mainColor: mainColor,
+                                // ),
+                                //
+                                // const SizedBox(height: 16),
+                                //
+                                // // Divider
+                                // Container(
+                                //   height: 1,
+                                //   color: mainColor.withAlpha(26),
+                                // ),
 
-                                const SizedBox(height: 16),
-
-                                // Divider
-                                Container(
-                                  height: 1,
-                                  color: mainColor.withAlpha(26),
-                                ),
-
-                                const SizedBox(height: 16),
+                                // const SizedBox(height: 16),
 
                                 // Logout Button
                                 _buildEnhancedProfileButton(
@@ -448,7 +448,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
                             child: Column(
                               children: [
                                 Text(
-                                  'The Road to Golgotha',
+                                  'Follow The Star',
                                   style: TextStyle(
                                     color: mainColor.withAlpha(204),
                                     fontSize: 14,
@@ -504,78 +504,78 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
     );
   }
 
-  Widget _buildThemeToggleButton({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-    required Color color,
-    required Color mainColor,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        splashColor: color.withAlpha(51),
-        highlightColor: color.withAlpha(26),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: mainColor.withAlpha(26), width: 1),
-            gradient: LinearGradient(
-              colors: [color.withAlpha(26), color.withAlpha(13)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: color.withAlpha(38),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: color.withAlpha(77), width: 1.5),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: mainColor,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: mainColor.withAlpha(179),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: mainColor.withAlpha(128),
-                size: 16,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  // Widget _buildThemeToggleButton({
+  //   required IconData icon,
+  //   required String title,
+  //   required String subtitle,
+  //   required VoidCallback onTap,
+  //   required Color color,
+  //   required Color mainColor,
+  // }) {
+  //   return Material(
+  //     color: Colors.transparent,
+  //     child: InkWell(
+  //       onTap: onTap,
+  //       borderRadius: BorderRadius.circular(16),
+  //       splashColor: color.withAlpha(51),
+  //       highlightColor: color.withAlpha(26),
+  //       child: Container(
+  //         padding: const EdgeInsets.all(18),
+  //         decoration: BoxDecoration(
+  //           borderRadius: BorderRadius.circular(16),
+  //           border: Border.all(color: mainColor.withAlpha(26), width: 1),
+  //           gradient: LinearGradient(
+  //             colors: [color.withAlpha(26), color.withAlpha(13)],
+  //             begin: Alignment.topLeft,
+  //             end: Alignment.bottomRight,
+  //           ),
+  //         ),
+  //         child: Row(
+  //           children: [
+  //             Container(
+  //               padding: const EdgeInsets.all(12),
+  //               decoration: BoxDecoration(
+  //                 color: color.withAlpha(38),
+  //                 shape: BoxShape.circle,
+  //                 border: Border.all(color: color.withAlpha(77), width: 1.5),
+  //               ),
+  //               child: Icon(icon, color: color, size: 22),
+  //             ),
+  //             const SizedBox(width: 16),
+  //             Expanded(
+  //               child: Column(
+  //                 crossAxisAlignment: CrossAxisAlignment.start,
+  //                 children: [
+  //                   Text(
+  //                     title,
+  //                     style: TextStyle(
+  //                       color: mainColor,
+  //                       fontSize: 16,
+  //                       fontWeight: FontWeight.w600,
+  //                     ),
+  //                   ),
+  //                   const SizedBox(height: 4),
+  //                   Text(
+  //                     subtitle,
+  //                     style: TextStyle(
+  //                       color: mainColor.withAlpha(179),
+  //                       fontSize: 12,
+  //                     ),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+  //             Icon(
+  //               Icons.arrow_forward_ios_rounded,
+  //               color: mainColor.withAlpha(128),
+  //               size: 16,
+  //             ),
+  //           ],
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _buildEnhancedProfileButton({
     required IconData icon,
