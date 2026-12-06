@@ -1,6 +1,6 @@
 // If you prefer dark theme, use this version instead:
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/models/requested_attendance.dart';
 
 class RequestedAttendanceListItem extends StatelessWidget {

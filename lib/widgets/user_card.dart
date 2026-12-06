@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:piehme_cup_flutter/models/user.dart';
 import 'package:piehme_cup_flutter/providers/icons_text_color_provider.dart';
@@ -13,7 +13,7 @@ class UserCard extends StatefulWidget {
     required this.width,
     this.image,
     required this.user,
-    this.onClick
+    this.onClick,
   });
 
   final VoidCallback? onClick;
@@ -25,7 +25,6 @@ class UserCard extends StatefulWidget {
 }
 
 class _UserCardState extends State<UserCard> {
-
   late IconsTextColorProvider _colorProvider;
   late Color _color = Colors.white;
 
@@ -37,12 +36,15 @@ class _UserCardState extends State<UserCard> {
 
   void _fetchTextColor() async {
     _colorProvider = context.read<IconsTextColorProvider>();
-    Color color = await _colorProvider.getIconTextColor(key: widget.user.iconKey, url: widget.user.iconUrl);
+    Color color = await _colorProvider.getIconTextColor(
+      key: widget.user.iconKey!,
+      url: widget.user.iconUrl,
+    );
     setState(() {
       _color = color;
     });
   }
-  
+
   // Card Size: H=800px, W=559px.
   @override
   Widget build(BuildContext context) {
@@ -60,10 +62,11 @@ class _UserCardState extends State<UserCard> {
               // Card Icon (Background Image)
               CachedNetworkImage(
                 imageUrl: widget.user.iconUrl ?? '',
-                cacheKey:widget.user.iconKey,
+                cacheKey: widget.user.iconKey,
                 width: double.infinity,
                 height: double.infinity,
-                errorWidget: (context, url, error) => emptyIconPlaceholder(context),
+                errorWidget: (context, url, error) =>
+                    emptyIconPlaceholder(context),
                 placeholder: (context, url) => loadingCardPlaceholder(context),
                 fit: BoxFit.fill,
               ),
@@ -73,24 +76,24 @@ class _UserCardState extends State<UserCard> {
                 left: cardWidth * (20 / 100),
                 right: cardWidth * (20 / 100),
                 bottom: cardHeight * (25 / 100),
-                child: widget.image != null ?
-                Image.file(
-                  widget.image!,
-                  fit: BoxFit.scaleDown,
-                ) :
-                (widget.user.imageUrl != null && widget.user.imageKey != null) ? CachedNetworkImage(
-                  imageUrl: widget.user.imageUrl ?? "",
-                  cacheKey: widget.user.imageKey,
-                  fit: BoxFit.scaleDown,
-                  errorWidget: (context, url, error) => SizedBox(),
-                  placeholder: (context, url) => loadingImage(),
-                ) : SizedBox(),
+                child: widget.image != null
+                    ? Image.file(widget.image!, fit: BoxFit.scaleDown)
+                    : (widget.user.imageUrl != null &&
+                          widget.user.imageKey != null)
+                    ? CachedNetworkImage(
+                        imageUrl: widget.user.imageUrl ?? "",
+                        cacheKey: widget.user.imageKey,
+                        fit: BoxFit.scaleDown,
+                        errorWidget: (context, url, error) => SizedBox(),
+                        placeholder: (context, url) => loadingImage(),
+                      )
+                    : SizedBox(),
               ),
               // Name Text
               Positioned(
                 top: cardHeight * (73 / 100),
-                left: cardWidth*0.12,
-                right: cardWidth*0.12,
+                left: cardWidth * 0.12,
+                right: cardWidth * 0.12,
                 child: Center(
                   child: Text(
                     widget.user.name,

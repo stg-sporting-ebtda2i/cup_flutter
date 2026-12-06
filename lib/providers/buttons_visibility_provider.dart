@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:piehme_cup_flutter/services/buttons_visibility_service.dart';
 
 class ButtonsVisibilityProvider with ChangeNotifier {

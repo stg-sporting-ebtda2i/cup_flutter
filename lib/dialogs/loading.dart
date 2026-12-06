@@ -1,7 +1,6 @@
 import 'dart:developer';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:piehme_cup_flutter/dialogs/loading_dialog.dart';
 import 'package:piehme_cup_flutter/dialogs/message.dart';
 import 'package:piehme_cup_flutter/services/navigation_service.dart';
