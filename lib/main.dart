@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:piehme_cup_flutter/providers/attendance_provider.dart';
 import 'package:piehme_cup_flutter/providers/buttons_visibility_provider.dart';
-import 'package:piehme_cup_flutter/providers/header_provider.dart';
+import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/providers/icons_store_provider.dart';
 import 'package:piehme_cup_flutter/providers/icons_text_color_provider.dart';
 import 'package:piehme_cup_flutter/providers/leaderboard_provider.dart';
@@ -33,7 +33,9 @@ void main() {
   runApp(
     MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => HeaderProvider()),
+          ChangeNotifierProvider(
+            create: (_) => GameStateProvider()..startAutoSync(),
+          ),
           ChangeNotifierProvider(create: (_) => IconsStoreProvider()),
           ChangeNotifierProvider(create: (_) => PlayersStoreProvider()),
           ChangeNotifierProvider(create: (_) => PositionsStoreProvider()),

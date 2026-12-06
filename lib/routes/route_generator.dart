@@ -10,6 +10,7 @@ import 'package:piehme_cup_flutter/screens/register.dart';
 import 'package:piehme_cup_flutter/screens/requested_attendance_screen.dart';
 import 'package:piehme_cup_flutter/screens/solve_quiz.dart';
 import 'package:piehme_cup_flutter/screens/splash_screen.dart';
+import 'package:piehme_cup_flutter/screens/waiting_for_opponent_screen.dart';
 import 'app_routes.dart';
 import 'package:piehme_cup_flutter/screens/login.dart';
 import 'package:piehme_cup_flutter/screens/home.dart';
@@ -52,6 +53,11 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => RequestedAttendance());
       case AppRoutes.userCard:
         return MaterialPageRoute(builder: (_) => MyCardPage());
+      case AppRoutes.waitingForMatch:
+        final args = settings.arguments as Map<String, dynamic>?;
+        return MaterialPageRoute(
+          builder: (_) => WaitingForOpponentScreen(request: args?['request']),
+        );
       default:
       // Handle unknown routes
         return MaterialPageRoute(

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:piehme_cup_flutter/providers/header_provider.dart';
+import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/themes/icons_extension.dart';
 import 'package:provider/provider.dart';
 
@@ -18,7 +18,7 @@ class _HeaderState extends State<Header> {
 
   @override
   Widget build(BuildContext context) {
-    final headerProvider = Provider.of<HeaderProvider>(context);
+    final headerProvider = Provider.of<GameStateProvider>(context);
     return Row(
       children: [
         Text(
