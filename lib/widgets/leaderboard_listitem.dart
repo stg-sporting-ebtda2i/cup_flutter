@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:piehme_cup_flutter/dialogs/message.dart';
 import 'package:piehme_cup_flutter/models/user.dart';
+import 'package:piehme_cup_flutter/providers/match_request_provider.dart';
 import 'package:piehme_cup_flutter/providers/other_lineup_provider.dart';
 import 'package:piehme_cup_flutter/routes/app_routes.dart';
 import 'package:piehme_cup_flutter/widgets/action_icon_button.dart';
@@ -22,9 +24,9 @@ class LeaderboardListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 400),
       curve: Curves.easeInOut,
-      margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: _getCardColor(),
         borderRadius: BorderRadius.circular(18),
@@ -32,7 +34,7 @@ class LeaderboardListItem extends StatelessWidget {
           BoxShadow(
             color: Colors.black.withAlpha(102),
             blurRadius: 15,
-            offset: Offset(0, 6),
+            offset: const Offset(0, 6),
             spreadRadius: 1,
           ),
           if (current)
@@ -43,14 +45,8 @@ class LeaderboardListItem extends StatelessWidget {
             ),
         ],
         border: current
-            ? Border.all(
-                color: Colors.amber,
-                width: 2.5,
-              )
-            : Border.all(
-                color: Colors.white.withAlpha(38),
-                width: 1.2,
-              ),
+            ? Border.all(color: Colors.amber, width: 2.5)
+            : Border.all(color: Colors.white.withAlpha(38), width: 1.2),
       ),
       child: Material(
         color: Colors.transparent,
@@ -59,34 +55,18 @@ class LeaderboardListItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           splashColor: Colors.amber.withAlpha(77),
           highlightColor: Colors.amber.withAlpha(38),
-          child: Container(
-            padding: EdgeInsets.all(12),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Rank with enhanced styling
                 _buildEnhancedRankIndicator(),
-                SizedBox(width: 6),
-
-                // User Card with better proportions
+                const SizedBox(width: 6),
                 _buildEnhancedUserCard(),
-                SizedBox(width: 6),
-
-                // Stats Section with improved layout
-                Expanded(
-                  child: _buildEnhancedStatsSection(),
-                ),
-                SizedBox(width: 6),
-                // Action Button with better styling
-                ActionIconButton(
-                    icon: ImageIcon(
-                      AssetImage('assets/icons/tactics.png'),
-                      color: Colors.blue,
-                      size: 20,
-                    ),
-                    color: Colors.blue,
-                    onPressed: () => _viewLineup(context),
-                    tooltip: "View Lineup")
+                const SizedBox(width: 6),
+                Expanded(child: _buildEnhancedStatsSection()),
+                const SizedBox(width: 6),
+                _buildActionButtons(context),
               ],
             ),
           ),
@@ -106,143 +86,155 @@ class LeaderboardListItem extends StatelessWidget {
           BoxShadow(
             color: Colors.black.withAlpha(75),
             blurRadius: 8,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
           BoxShadow(
             color: Colors.white.withAlpha(26),
             blurRadius: 2,
-            offset: Offset(0, -1),
+            offset: const Offset(0, -1),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Center(
-            child: Text(
-              index.toString().padLeft(2, '0'),
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                shadows: [
-                  Shadow(
-                    blurRadius: 6,
-                    color: Colors.black.withAlpha(75),
-                    offset: Offset(2, 2),
-                  ),
-                ],
+      child: Center(
+        child: Text(
+          index.toString().padLeft(2, '0'),
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            shadows: [
+              Shadow(
+                blurRadius: 6,
+                color: Colors.black.withAlpha(75),
+                offset: const Offset(2, 2),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildEnhancedUserCard() {
-    return UserCard(
-      width: 110,
-      user: user,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        UserCard(width: 110, user: user),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: user.isActive ? Colors.greenAccent : Colors.grey.shade600,
+              shape: BoxShape.circle,
+              boxShadow: user.isActive
+                  ? [
+                      BoxShadow(
+                        color: Colors.greenAccent.withAlpha(180),
+                        blurRadius: 6,
+                        spreadRadius: 1,
+                      ),
+                    ]
+                  : null,
+              border: Border.all(color: Colors.black54, width: 1.5),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildEnhancedStatsSection() {
-    return SizedBox(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Rating Section with enhanced styling
-          _buildPremiumStatContainer(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: StarRatingProgress(
-                      rating: (user.lineupRating / 100 * 5).round(), starSize: 18, expand: true,),
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _buildPremiumStatContainer(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: StarRatingProgress(
+                  rating: (user.lineupRating / 100 * 5).round(),
+                  starSize: 18,
+                  expand: true,
                 ),
-                SizedBox(width: 8),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withAlpha(51),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Colors.amber.withAlpha(102),
-                    ),
-                  ),
-                  child: Text(
-                    user.lineupRating.round().toString().padLeft(2, '0'),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.amber,
-                      fontWeight: FontWeight.bold,
-                    ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withAlpha(51),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.amber.withAlpha(102)),
+                ),
+                child: Text(
+                  user.lineupRating.round().toString().padLeft(2, '0'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Colors.amber,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ],
-            ),
-            label: 'RATING',
+              ),
+            ],
           ),
-
-          SizedBox(
-            height: 8,
-          ),
-
-          // Chemistry Section with enhanced styling
-          _buildPremiumStatContainer(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 10,
-                    child: LinearProgressIndicator(
-                      value: user.chemistry/33,
-                      backgroundColor: Colors.grey.shade700,
-                      color: Color(0xFFFAD361),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
+          label: 'RATING',
+        ),
+        const SizedBox(height: 8),
+        _buildPremiumStatContainer(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 10,
+                  child: LinearProgressIndicator(
+                    value: user.chemistry / 33,
+                    backgroundColor: Colors.grey.shade700,
+                    color: const Color(0xFFFAD361),
+                    borderRadius: BorderRadius.circular(5),
                   ),
                 ),
-                SizedBox(width: 8),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Color(0xFFFAD361).withAlpha(51),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Color(0xFFFAD361).withAlpha(102),
-                    ),
-                  ),
-                  child: Text(
-                    user.chemistry.toString().padLeft(2, '0'),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFFFAD361),
-                      fontWeight: FontWeight.bold,
-                    ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAD361).withAlpha(51),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFFFAD361).withAlpha(102),
                   ),
                 ),
-              ],
-            ),
-            label: 'CHEMISTRY',
+                child: Text(
+                  user.chemistry.toString().padLeft(2, '0'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFFFAD361),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+          label: 'CHEMISTRY',
+        ),
+      ],
     );
   }
 
-  Widget _buildPremiumStatContainer(
-      {required Widget child, required String label}) {
+  Widget _buildPremiumStatContainer({
+    required Widget child,
+    required String label,
+  }) {
     return Container(
-      padding: EdgeInsets.all(10),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.black.withAlpha(102),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Colors.white.withAlpha(38),
-          width: 1.5,
-        ),
+        border: Border.all(color: Colors.white.withAlpha(38), width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,11 +248,67 @@ class LeaderboardListItem extends StatelessWidget {
               letterSpacing: 1.0,
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           child,
         ],
       ),
     );
+  }
+
+  Widget _buildActionButtons(BuildContext context) {
+    final canChallenge = !current && user.isActive;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ActionIconButton(
+          icon: const ImageIcon(
+            AssetImage('assets/icons/tactics.png'),
+            color: Colors.blue,
+            size: 18,
+          ),
+          color: Colors.blue,
+          onPressed: () => _viewLineup(context),
+          tooltip: 'View Lineup',
+        ),
+        if (canChallenge) const SizedBox(height: 6),
+        if (canChallenge)
+          ActionIconButton(
+            icon: Icon(
+              Icons.sports_soccer_rounded,
+              color: canChallenge ? Colors.redAccent : Colors.grey.shade600,
+              size: 18,
+            ),
+            color: canChallenge ? Colors.redAccent : Colors.grey.shade600,
+            onPressed: canChallenge ? () => _challenge(context) : () {},
+            tooltip: current
+                ? 'This is you'
+                : (user.isActive ? 'Challenge' : 'User is offline'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _challenge(BuildContext context) async {
+    final provider = context.read<MatchRequestProvider>();
+
+    try {
+      final request = await provider.challenge(user.id);
+      if (!context.mounted) return;
+
+      if (request == null) {
+        toast('Could not send challenge');
+        return;
+      }
+
+      Navigator.pushNamed(
+        context,
+        AppRoutes.waitingForMatch,
+        arguments: {'request': request},
+      );
+    } catch (e) {
+      toast(e.toString());
+    }
   }
 
   void _viewLineup(BuildContext context) async {
