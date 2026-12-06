@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/themes/backgrounds_extension.dart';
 
 class MaintenancePage extends StatelessWidget {

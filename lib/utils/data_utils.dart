@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/dialogs/message.dart';
 import 'package:piehme_cup_flutter/models/user.dart';
 import 'package:piehme_cup_flutter/providers/attendance_provider.dart';
@@ -55,7 +55,7 @@ class DataUtils {
       List<String> checkedKeys = <String>[];
       for (User user in leaderboardProvider.leaderboard) {
         if (checkedKeys.contains(user.iconKey)) continue;
-        await iconsTextColorProvider.getTextColor(key: user.iconKey, url: user.iconUrl);
+        await iconsTextColorProvider.getTextColor(key: user.iconKey!, url: user.iconUrl);
         if (user.iconKey != null) checkedKeys.add(user.iconKey!);
       }
 

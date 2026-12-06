@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 3.2.0+24
+version: 3.2.0+25
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -32,22 +32,22 @@ dependencies:
     sdk: flutter
 #  connectivity: ^3.0.6
   image_picker: ^1.2.1
-  cached_network_image: ^3.4.1
-  palette_generator: ^0.3.3+7
-  flutter_easyloading: ^3.0.5
-  fluttertoast: ^9.0.0
+  cached_network_image: ^4.1.1
+  flutter_easyloading: ^4.0.2
+  fluttertoast: ^10.0.3
   provider: ^6.1.2
   intl: ^0.20.2
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   http: ^1.6.0
   shared_preferences: ^2.5.4
-  google_fonts: ^8.0.1
-  image_cropper: ^11.0.0
+  google_fonts: ^9.0.0
+  image_cropper: ^14.0.0
   lottie: ^3.3.2
   animated_text_kit: ^4.3.0
+  material_ui: ^1.12.0
 #  flutter_launcher_icons: "^0.14.4"
 #
 #flutter_launcher_icons:
@@ -56,6 +56,7 @@ dependencies:
 #  image_path: "assets/app_icon.png"
 #  min_sdk_android: 16 # android min sdk min:16, default 21
 
+  cupertino_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:piehme_cup_flutter/dialogs/loading.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/providers/lineup_provider.dart';
 import 'package:piehme_cup_flutter/providers/positions_store_provider.dart';
 import 'package:piehme_cup_flutter/services/positions_service.dart';
 import 'package:piehme_cup_flutter/utils/action_utils.dart';
 import 'package:piehme_cup_flutter/widgets/animated_list_item.dart';
-import 'package:piehme_cup_flutter/widgets/header.dart';
 import 'package:piehme_cup_flutter/widgets/position_store_listitem.dart';
 import 'package:provider/provider.dart';
 

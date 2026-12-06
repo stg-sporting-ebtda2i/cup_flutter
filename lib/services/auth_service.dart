@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/cupertino.dart';
 import 'package:piehme_cup_flutter/request.dart';
-import 'package:piehme_cup_flutter/services/navigation_service.dart';
 import 'package:piehme_cup_flutter/utils/string_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/widgets/placeholders.dart';
 
 class EmptyPlayerCard extends StatelessWidget {

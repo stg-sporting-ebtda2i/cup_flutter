@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:piehme_cup_flutter/services/card_rating_service.dart';
 
 class RatingStoreProvider with ChangeNotifier {
