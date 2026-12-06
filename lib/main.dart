@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:piehme_cup_flutter/providers/attendance_provider.dart';
 import 'package:piehme_cup_flutter/providers/buttons_visibility_provider.dart';
+import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/providers/header_provider.dart';
 import 'package:piehme_cup_flutter/providers/icons_store_provider.dart';
 import 'package:piehme_cup_flutter/providers/icons_text_color_provider.dart';
 import 'package:piehme_cup_flutter/providers/leaderboard_provider.dart';
 import 'package:piehme_cup_flutter/providers/lineup_provider.dart';
+import 'package:piehme_cup_flutter/providers/match_request_provider.dart';
 import 'package:piehme_cup_flutter/providers/other_lineup_provider.dart';
 import 'package:piehme_cup_flutter/providers/players_store_provider.dart';
 import 'package:piehme_cup_flutter/providers/positions_store_provider.dart';
@@ -72,8 +74,8 @@ class PiehmeCup extends StatelessWidget {
       DeviceOrientation.portraitUp,
     ]);
 
-    return Consumer<ThemeSwitcher>(
-      builder: (context, themeSwitcher, child) {
+    // return Consumer<ThemeSwitcher>(
+    //   builder: (context, themeSwitcher, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: true,
           navigatorKey: NavigationService.navigatorKey,
@@ -81,17 +83,17 @@ class PiehmeCup extends StatelessWidget {
           onGenerateRoute: RouteGenerator.generateRoute,
 
           // Light theme
-          theme: AppTheme.rtglLightTheme,
+          theme: AppTheme.rtblTheme,
 
-          // Dark theme
-          darkTheme: AppTheme.rtglDarkTheme,
+          // // Dark theme
+          // darkTheme: AppTheme.rtglDarkTheme,
 
-          themeMode: themeSwitcher.themeMode,
+          // themeMode: themeSwitcher.themeMode,
 
           // EasyLoading builder
           builder: EasyLoading.init(),
         );
-      },
-    );
+    //   },
+    // );
   }
 }

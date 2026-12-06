@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:piehme_cup_flutter/dialogs/alert_dialog.dart';
 import 'package:piehme_cup_flutter/providers/buttons_visibility_provider.dart';
+import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/providers/header_provider.dart';
 import 'package:piehme_cup_flutter/providers/user_provider.dart';
 import 'package:piehme_cup_flutter/routes/app_routes.dart';
@@ -42,7 +43,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
         text: 'Are you sure that you want to logout?',
         positiveBtnText: 'Logout',
         positiveBtnAction: () {
-          context.read<HeaderProvider>().stop();
+          context.read<GameStateProvider>().dispose();
           AuthService.logout();
           Navigator.pop(context);
           Navigator.pushReplacementNamed(context, AppRoutes.login);
@@ -337,7 +338,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
                                 const SizedBox(height: 16),
                                 _buildAboutRow(
                                   icon: Icons.flag_rounded,
-                                  text: 'The Road to Golgotha',
+                                  text: 'Follow The Star',
                                   mainColor: mainColor,
                                 ),
                                 const SizedBox(height: 12),
@@ -355,7 +356,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
                                 const SizedBox(height: 12),
                                 _buildAboutRow(
                                   icon: Icons.phone_android_rounded,
-                                  text: 'Version 3.1.1 • 2026',
+                                  text: 'Version 3.2.0 • 2027',
                                   mainColor: mainColor,
                                 ),
                               ],
@@ -393,24 +394,24 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
                             child: Column(
                               children: [
                                 // Theme Toggle Button (Now inside the box)
-                                _buildThemeToggleButton(
-                                  icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                                  title: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-                                  subtitle: 'Change app appearance',
-                                  onTap: () => themeSwitcher.toggleTheme(),
-                                  color: mainColor,
-                                  mainColor: mainColor,
-                                ),
+                                // _buildThemeToggleButton(
+                                //   icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                                //   title: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                                //   subtitle: 'Change app appearance',
+                                //   onTap: () => themeSwitcher.toggleTheme(),
+                                //   color: mainColor,
+                                //   mainColor: mainColor,
+                                // ),
+                                //
+                                // const SizedBox(height: 16),
+                                //
+                                // // Divider
+                                // Container(
+                                //   height: 1,
+                                //   color: mainColor.withAlpha(26),
+                                // ),
 
-                                const SizedBox(height: 16),
-
-                                // Divider
-                                Container(
-                                  height: 1,
-                                  color: mainColor.withAlpha(26),
-                                ),
-
-                                const SizedBox(height: 16),
+                                // const SizedBox(height: 16),
 
                                 // Logout Button
                                 _buildEnhancedProfileButton(
@@ -448,7 +449,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
                             child: Column(
                               children: [
                                 Text(
-                                  'The Road to Golgotha',
+                                  'Follow The Star',
                                   style: TextStyle(
                                     color: mainColor.withAlpha(204),
                                     fontSize: 14,

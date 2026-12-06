@@ -39,7 +39,7 @@ class LoadingDialog extends StatelessWidget {
               width: 230,
               height: 150,
               child: Lottie.asset(
-                'assets/lottie/map-search.json',
+                'assets/lottie/telescope.json',
                 fit: BoxFit.contain,
               ),
             ),

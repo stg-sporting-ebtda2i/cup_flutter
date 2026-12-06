@@ -98,7 +98,7 @@ class MaintenancePage extends StatelessWidget {
 
                         // Main Title
                         Text(
-                          '🚧  Road Blocked  🚧',
+                          'The Star is Lost',
                           style: TextStyle(
                             fontSize: 28,
                             color: Colors.white,
