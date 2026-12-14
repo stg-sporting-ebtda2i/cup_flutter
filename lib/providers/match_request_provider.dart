@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/dialogs/match_request_dialog.dart';
+import 'package:piehme_cup_flutter/main.dart';
 import 'package:piehme_cup_flutter/models/match_request.dart';
 import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/routes/app_routes.dart';
@@ -17,9 +18,6 @@ class MatchRequestProvider extends ChangeNotifier {
   final Set<int> _shown = {};
   bool _showing = false;
 
-  bool _activeMatchPushed = false;
-  int? _pushedMatchId;
-
   void _onGameStateChanged() {
     for (final req in gameState.incomingRequests) {
       if (!req.isPending) continue;
@@ -33,32 +31,21 @@ class MatchRequestProvider extends ChangeNotifier {
 
   void _maybeResumeActiveMatch() {
     final active = gameState.activeMatches;
-    if (active.isEmpty) {
-      // Active match ended or cleared — reset so a future one can push
-      _activeMatchPushed = false;
-      _pushedMatchId = null;
-      return;
-    }
+    if (active.isEmpty) return;
+
+    // Route-aware guard: don't push if the screen is already on the stack
+    if (activeMatchObserver.isActiveMatchOnStack) return;
 
     final matchId = active.first.id;
-    if (_activeMatchPushed && _pushedMatchId == matchId) return;
-
     final ctx = NavigationService.navigatorKey.currentContext;
     if (ctx == null || !ctx.mounted) return;
 
-    _activeMatchPushed = true;
-    _pushedMatchId = matchId;
-
+    debugPrint('[resume] pushing ActiveMatchScreen for match $matchId');
     Navigator.pushNamed(
       ctx,
       AppRoutes.activeMatch,
       arguments: {'matchId': matchId},
-    ).then((_) {
-      // When the match screen is popped, allow re-push on next sync
-      // (e.g. if user navigates back to home mid-match — they'll be brought back)
-      _activeMatchPushed = false;
-      _pushedMatchId = null;
-    });
+    );
   }
 
   Future<void> _drain() async {

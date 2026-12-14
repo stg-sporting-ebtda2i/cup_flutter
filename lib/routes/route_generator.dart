@@ -20,57 +20,91 @@ class RouteGenerator {
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
       case AppRoutes.login:
-        return MaterialPageRoute(builder: (_) => const LoginPage());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const LoginPage(),
+        );
       case AppRoutes.register:
-        return MaterialPageRoute(builder: (_) => const RegisterPage());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const RegisterPage(),
+        );
       case AppRoutes.home:
-        return MaterialPageRoute(builder: (_) => const HomePage());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const HomePage(),
+        );
       case AppRoutes.cardsStore:
-        return MaterialPageRoute(builder: (_) => IconsStorePage());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => IconsStorePage(),
+        );
       case AppRoutes.playersStore:
         final args = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
-            builder: (_) => PlayersStorePage(position: args?['position'],),
+          settings: settings,
+          builder: (_) => PlayersStorePage(position: args?['position']),
         );
       case AppRoutes.lineup:
         final args = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
-          builder: (_) => LineupPage(userLineup: args?['userLineup'],),
+          settings: settings,
+          builder: (_) => LineupPage(userLineup: args?['userLineup']),
         );
       case AppRoutes.positionsStore:
-        return MaterialPageRoute(builder: (_) => PositionsStorePage());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => PositionsStorePage(),
+        );
       case AppRoutes.ratingStore:
-        return MaterialPageRoute(builder: (_) => RatingStorePage());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => RatingStorePage(),
+        );
       case AppRoutes.quiz:
         final args = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => QuizPage(quizSlug: args?['quizSlug']),
         );
       case AppRoutes.splash:
-        return MaterialPageRoute(builder: (_) => SplashScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => SplashScreen(),
+        );
       case AppRoutes.maintenance:
-        return MaterialPageRoute(builder: (_) => MaintenancePage());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => MaintenancePage(),
+        );
       case AppRoutes.requestedAttendances:
-        return MaterialPageRoute(builder: (_) => RequestedAttendance());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => RequestedAttendance(),
+        );
       case AppRoutes.userCard:
-        return MaterialPageRoute(builder: (_) => MyCardPage());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => MyCardPage(),
+        );
       case AppRoutes.waitingForMatch:
         final args = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => WaitingForOpponentScreen(request: args?['request']),
         );
       case AppRoutes.activeMatch:
         final args = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ActiveMatchScreen(matchId: args?['matchId']),
         );
       default:
-      // Handle unknown routes
+        // Handle unknown routes
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => Scaffold(
-            body: Center(
-              child: Text('No route defined for ${settings.name}'),
-            ),
+            body: Center(child: Text('No route defined for ${settings.name}')),
           ),
         );
     }

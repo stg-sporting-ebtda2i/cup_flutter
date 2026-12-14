@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:piehme_cup_flutter/navigation/active_match_observer.dart';
 import 'package:piehme_cup_flutter/providers/attendance_provider.dart';
 import 'package:piehme_cup_flutter/providers/buttons_visibility_provider.dart';
 import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
@@ -74,6 +75,8 @@ void main() {
     ..userInteractions = false;
 }
 
+final activeMatchObserver = ActiveMatchObserver();
+
 class PiehmeCup extends StatelessWidget {
   const PiehmeCup({super.key});
 
@@ -88,6 +91,7 @@ class PiehmeCup extends StatelessWidget {
       navigatorKey: NavigationService.navigatorKey,
       initialRoute: AppRoutes.splash,
       onGenerateRoute: RouteGenerator.generateRoute,
+      navigatorObservers: [activeMatchObserver],
 
       // Light theme
       theme: AppTheme.rtblTheme,

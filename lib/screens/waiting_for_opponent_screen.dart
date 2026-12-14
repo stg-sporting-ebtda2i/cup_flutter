@@ -250,7 +250,7 @@ class _WaitingForOpponentScreenState extends State<WaitingForOpponentScreen>
               ],
             ),
             child: const Icon(
-              Icons.sports_kabaddi_rounded,
+              Icons.sports_soccer_rounded,
               color: Colors.black54,
               size: 55,
             ),
