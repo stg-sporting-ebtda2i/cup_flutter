@@ -9,11 +9,15 @@ import 'package:piehme_cup_flutter/models/user.dart';
 import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/services/match_service.dart';
 import 'package:piehme_cup_flutter/services/users_service.dart';
-import 'package:piehme_cup_flutter/themes/main_colors_extension.dart';
+import 'package:piehme_cup_flutter/themes/backgrounds_extension.dart';
 import 'package:piehme_cup_flutter/themes/states_colors_extension.dart';
+import 'package:piehme_cup_flutter/utils/string_utils.dart';
+import 'package:piehme_cup_flutter/widgets/card_celebration_overlay.dart';
 import 'package:piehme_cup_flutter/widgets/goal_celebration_overlay.dart';
 import 'package:piehme_cup_flutter/widgets/match_event_card.dart';
+import 'package:piehme_cup_flutter/widgets/phase_transition_overlay.dart';
 import 'package:piehme_cup_flutter/widgets/user_card.dart';
+import 'package:piehme_cup_flutter/widgets/var_review_overlay.dart';
 import 'package:provider/provider.dart';
 
 class ActiveMatchScreen extends StatefulWidget {
@@ -162,36 +166,110 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
 
   // ---- Goal celebration detection ----
 
-  void _detectNewGoal(Match m, List<MatchEvent> visible) {
+  void _detectNewEvents(Match m, List<MatchEvent> visible) {
     final topVisibleId = visible.isNotEmpty ? visible.first.id : null;
     if (topVisibleId == null || topVisibleId == _lastVisibleEventId) return;
 
     final previousId = _lastVisibleEventId;
     _lastVisibleEventId = topVisibleId;
 
-    // First observation of the feed — don't replay historical goals
+    // First observation — do not replay historical events
     if (previousId == null) return;
 
-    final newEvents = visible.where((e) => e.id > previousId).toList();
+    final newEvents =
+    visible.where((e) => e.id > previousId).toList().reversed.toList();
     if (newEvents.isEmpty) return;
 
-    final goal = newEvents.firstWhere(
-      (e) => e.eventType == 'GOAL' || e.eventType == 'PENALTY_SCORED',
-      orElse: () => newEvents.first,
-    );
+    for (final e in newEvents) {
+      final resolved = _resolveEvent(m, e);
+      final scorerName =
+      resolved.actor?.name != null
+          ? StringUtils.capitalizeWords(resolved.actor!.name)
+          : '';
 
-    if (goal.eventType != 'GOAL' && goal.eventType != 'PENALTY_SCORED') return;
-
-    final resolved = _resolveEvent(m, goal);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      GoalCelebrationOverlay.show(
-        context,
-        scorer: resolved.actor?.name ?? 'Unknown',
-        side: resolved.side,
-        color: resolved.side == 'home' ? _homeColor : _awayColor,
-      );
-    });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        switch (e.eventType) {
+          case 'GOAL':
+          case 'PENALTY_SCORED':
+            GoalCelebrationOverlay.show(
+              context,
+              scorer: scorerName.isEmpty ? 'Unknown' : scorerName,
+              side: resolved.side,
+              color: resolved.side == 'home' ? _homeColor : _awayColor,
+            );
+            break;
+          case 'OWN_GOAL':
+            GoalCelebrationOverlay.show(
+              context,
+              scorer: 'Own Goal',
+              side: resolved.side == 'home' ? 'away' : 'home', // flips side
+              color: Colors.redAccent,
+            );
+            break;
+          case 'YELLOW_CARD':
+          case 'SECOND_YELLOW_CARD':
+          case 'RED_CARD':
+            CardCelebrationOverlay.show(
+              context,
+              playerName: scorerName,
+              cardType: e.eventType,
+            );
+            break;
+          case 'VAR_REVIEW':
+            VarReviewOverlay.show(
+              context,
+              playerName: scorerName,
+              decision: 'REVIEW',
+            );
+            break;
+          case 'VAR_GOAL_AWARDED':
+            VarReviewOverlay.show(
+              context,
+              playerName: scorerName,
+              decision: 'GOAL AWARDED',
+            );
+            break;
+          case 'VAR_GOAL_DISALLOWED':
+            VarReviewOverlay.show(
+              context,
+              playerName: scorerName,
+              decision: 'GOAL DISALLOWED',
+            );
+            break;
+          case 'VAR_PENALTY_AWARDED':
+            VarReviewOverlay.show(
+              context,
+              playerName: scorerName,
+              decision: 'PENALTY AWARDED',
+            );
+            break;
+          case 'VAR_PENALTY_CANCELLED':
+            VarReviewOverlay.show(
+              context,
+              playerName: scorerName,
+              decision: 'PENALTY CANCELLED',
+            );
+            break;
+          case 'VAR_CARD_UPGRADED':
+            VarReviewOverlay.show(
+              context,
+              playerName: scorerName,
+              decision: 'CARD UPGRADED',
+            );
+            break;
+          case 'KICK_OFF':
+          case 'HALF_TIME':
+          case 'SECOND_HALF_START':
+          case 'FULL_TIME':
+            PhaseTransitionOverlay.show(context, phase: e.eventType);
+            break;
+          default:
+          // No overlay for shots/saves/blocks/etc — just the card
+            break;
+        }
+      });
+    }
   }
 
   // ---- Build ----
@@ -202,13 +280,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     final serverNow = gameState.serverNow;
 
     final colorsExt = Theme.of(context).extension<StatesColorsExtension>();
-    final mainColorsExt = Theme.of(context).extension<MainColorsExtension>();
 
     _homeColor = colorsExt?.mainColor ?? Colors.greenAccent;
     _awayColor = Colors.amber;
 
     final mainColor = _homeColor;
-    final topGradient = mainColorsExt?.topGradient ?? Colors.grey[900]!;
 
     final m = _match;
     final canPop = m != null && _isFinished(m, serverNow);
@@ -229,10 +305,13 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
       child: Scaffold(
         body: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [topGradient, Colors.grey[900]!],
+            image: DecorationImage(
+              fit: BoxFit.cover,
+              image: AssetImage(
+                Theme.of(
+                  context,
+                ).extension<BackgroundsExtension>()!.liveMatchBackground,
+              ),
             ),
           ),
           child: SafeArea(child: _buildBody(m, mainColor, serverNow)),
@@ -292,7 +371,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     final score = _currentScore(m, visible, finished: finished);
     final minute = _gameMinute(m, serverNow);
 
-    _detectNewGoal(m, visible);
+    _detectNewEvents(m, visible);
 
     return Column(
       children: [
@@ -336,8 +415,8 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                 Text(
                   'HOME',
                   style: TextStyle(
-                    color: Colors.grey.shade500,
-                    fontSize: 9,
+                    color: Colors.white70,
+                    fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.5,
                   ),
@@ -351,7 +430,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
               margin: const EdgeInsets.symmetric(horizontal: 4),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.black.withAlpha(160),
+                color: Colors.grey.withAlpha(25),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: mainColor.withAlpha(77), width: 1.5),
               ),
@@ -383,8 +462,8 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                 Text(
                   'AWAY',
                   style: TextStyle(
-                    color: Colors.grey.shade500,
-                    fontSize: 9,
+                    color: Colors.white70,
+                    fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.5,
                   ),
@@ -443,19 +522,24 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   // ---- Clock bar ----
 
   Widget _buildClockBar(
-    Color mainColor,
-    double minute,
-    bool beforeKickoff,
-    bool finished,
-  ) {
+      Color mainColor,
+      double minute,
+      bool beforeKickoff,
+      bool finished,
+      ) {
     final progress = beforeKickoff
         ? 0.0
         : finished
         ? 1.0
         : (minute / _maxGameMinute).clamp(0.0, 1.0);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      // decoration: BoxDecoration(
+      //   color: Colors.black.withAlpha(160),
+      //   borderRadius: BorderRadius.circular(12),
+      // ),
       child: Column(
         children: [
           ClipRRect(
@@ -463,11 +547,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              backgroundColor: Colors.black.withAlpha(102),
-              color: finished ? Colors.grey.shade500 : mainColor,
+              backgroundColor: Colors.white.withAlpha(30),
+              color: finished ? Colors.grey.shade400 : mainColor,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -478,20 +562,20 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                     ? 'FULL TIME'
                     : "${minute.toInt()}'",
                 style: TextStyle(
-                  color: finished
-                      ? Colors.amber.shade300
-                      : Colors.grey.shade400,
-                  fontSize: 11,
+                  color: finished ? mainColor : Colors.white70,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1,
+                  decoration: TextDecoration.none,
                 ),
               ),
               Text(
                 finished ? 'Match ended' : '$_maxGameMinute\'',
                 style: TextStyle(
-                  color: Colors.grey.shade500,
+                  color: Colors.white70,
                   fontSize: 10,
                   letterSpacing: 0.5,
+                  decoration: TextDecoration.none,
                 ),
               ),
             ],
@@ -594,9 +678,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
         final event = events[index];
         final resolved = _resolveEvent(m, event);
         return MatchEventCard(
-          // key: ValueKey(
-          //   '${event.id}_${event.sequence}_${resolved.actor?.imgLink ?? ''}',
-          // ),
+          key: ValueKey('${event.id}_${event.sequence}'),
           resolved: resolved,
           isLatest: index == 0,
           homeColor: _homeColor,
@@ -608,11 +690,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     );
   }
 
-  Widget _buildResultFooter(
-    Match m,
-    Color mainColor,
-    ({int p1, int p2}) score,
-  ) {
+  Widget _buildResultFooter(Match m, Color mainColor, ({int p1, int p2}) score) {
     String result;
     Color resultColor;
     if (score.p1 > score.p2) {
@@ -627,36 +705,43 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     }
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       decoration: BoxDecoration(
-        color: Colors.black.withAlpha(140),
+        color: Colors.grey.withAlpha(20), // Semi-opaque dark footer
         border: Border(
-          top: BorderSide(color: mainColor.withAlpha(77), width: 1.5),
+          top: BorderSide(
+            color: Colors.white.withAlpha(20), // Subtle divider
+            width: 1,
+          ),
         ),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'FULL TIME',
             style: TextStyle(
               color: Colors.grey.shade500,
               fontSize: 11,
-              letterSpacing: 3,
-              fontWeight: FontWeight.bold,
+              letterSpacing: 2.5,
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.none,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             result,
             style: TextStyle(
               color: resultColor,
-              fontSize: 20,
+              fontSize: 22,
               fontWeight: FontWeight.bold,
+              decoration: TextDecoration.none,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
+            height: 52,
             child: ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
               style: ElevatedButton.styleFrom(
@@ -677,4 +762,5 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
       ),
     );
   }
+
 }

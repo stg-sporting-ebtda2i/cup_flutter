@@ -29,6 +29,7 @@ class AppTheme {
         splashBackground: 'assets/backgrounds/rtgl-dark/splash_background.png',
         userCardBackground:
             'assets/backgrounds/rtgl-dark/user_card_background.jpg',
+        liveMatchBackground: 'assets/backgrounds/rtgl-dark/live_match_background.jpeg',
       ),
       MainColorsExtension(
         splashScreenTextColor: Color.fromARGB(255, 217, 217, 217),
@@ -69,12 +70,12 @@ class AppTheme {
         ],
         quizzesList: [Color(0xFF8A7C57), Color(0xFF16393F), Color(0xFF050514)],
         store: [
-            Color(0xFF054127),
-            Color(0xFF032C28),
-            Color(0xFF021C29),
-            Color(0xFF250D1B),
-            Color(0xFF50121F),
-          ]
+          Color(0xFF054127),
+          Color(0xFF032C28),
+          Color(0xFF021C29),
+          Color(0xFF250D1B),
+          Color(0xFF50121F),
+        ],
       ),
     ],
   );
@@ -100,6 +101,7 @@ class AppTheme {
             'assets/backgrounds/rtgl-light/server_down_background.png',
         userCardBackground:
             'assets/backgrounds/rtgl-light/user_card_background.png',
+        liveMatchBackground: 'assets/backgrounds/rtgl-light/live_match_background.jpeg',
       ),
       MainColorsExtension(
         splashScreenTextColor: Color.fromARGB(255, 38, 38, 38),
@@ -144,7 +146,6 @@ class AppTheme {
     ],
   );
 
-
   static final rtblBrandColor = Color.fromARGB(255, 246, 233, 175);
 
   static ThemeData rtblTheme = ThemeData(
@@ -158,14 +159,13 @@ class AppTheme {
         formBackground: 'assets/backgrounds/rtbl/form_background.png',
         lineupBackground: 'assets/backgrounds/rtbl/lineup_background.jpg',
         splashBackground: 'assets/backgrounds/rtbl/splash_background.png',
-        profileBackground:
-        'assets/backgrounds/rtbl/profile_background.png',
+        profileBackground: 'assets/backgrounds/rtbl/profile_background.png',
         leaderboardBackground:
-        'assets/backgrounds/rtbl/leaderboard_background.png',
+            'assets/backgrounds/rtbl/leaderboard_background.png',
         serverDownBackground:
-        'assets/backgrounds/rtbl/server_down_background.png',
-        userCardBackground:
-        'assets/backgrounds/rtbl/user_card_background.jpg',
+            'assets/backgrounds/rtbl/server_down_background.png',
+        userCardBackground: 'assets/backgrounds/rtbl/user_card_background.jpg',
+        liveMatchBackground: 'assets/backgrounds/rtbl/live_match_background.jpeg',
       ),
       MainColorsExtension(
         splashScreenTextColor: Color.fromARGB(255, 217, 217, 217),
@@ -176,13 +176,12 @@ class AppTheme {
       ),
       PlaceholdersExtension(
         emptyCardPlaceholder:
-        'assets/placeholder/rtbl/empty_card_placeholder.png',
+            'assets/placeholder/rtbl/empty_card_placeholder.png',
         emptyIconPlaceholder:
-        'assets/placeholder/rtbl/empty_card_placeholder.png',
+            'assets/placeholder/rtbl/empty_card_placeholder.png',
         loadingPlaceholder:
-        'assets/placeholder/rtbl/loading_card_placeholder.png',
-        errorPlaceholder:
-        'assets/placeholder/rtbl/error_card_placeholder.png',
+            'assets/placeholder/rtbl/loading_card_placeholder.png',
+        errorPlaceholder: 'assets/placeholder/rtbl/error_card_placeholder.png',
       ),
       IconsExtension(
         chemistry0: 'assets/icons/rtbl/chemistry_0.png',
@@ -198,20 +197,20 @@ class AppTheme {
         textFieldBackground: Color.fromARGB(176, 19, 19, 19),
       ),
       GradientsExtension(
-          solveQuiz: [Color(0xFF1a2a3a), Color(0xFF0d1b2a), Color(0xFF050a14)],
-          attendanceList: [
-            Color(0xFF023D4D),
-            Color(0xFF34443C),
-            Color(0xFF230D19),
-          ],
-          quizzesList: [Color(0xFF8A7C57), Color(0xFF16393F), Color(0xFF050514)],
-          store: [
-            Color(0xFF054127),
-            Color(0xFF032C28),
-            Color(0xFF021C29),
-            Color(0xFF250D1B),
-            Color(0xFF50121F),
-          ]
+        solveQuiz: [Color(0xFF1a2a3a), Color(0xFF0d1b2a), Color(0xFF050a14)],
+        attendanceList: [
+          Color(0xFF023D4D),
+          Color(0xFF34443C),
+          Color(0xFF230D19),
+        ],
+        quizzesList: [Color(0xFF8A7C57), Color(0xFF16393F), Color(0xFF050514)],
+        store: [
+          Color(0xFF054127),
+          Color(0xFF032C28),
+          Color(0xFF021C29),
+          Color(0xFF250D1B),
+          Color(0xFF50121F),
+        ],
       ),
     ],
   );

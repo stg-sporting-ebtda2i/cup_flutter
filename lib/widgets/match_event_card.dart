@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/models/match_helper.dart';
@@ -38,6 +40,11 @@ class _MatchEventCardState extends State<MatchEventCard>
   bool get _isHome => widget.resolved.side == 'home';
   Color get _sideColor => _isHome ? widget.homeColor : widget.awayColor;
 
+  bool get _isCardEvent =>
+      widget.resolved.event.eventType == 'YELLOW_CARD' ||
+          widget.resolved.event.eventType == 'SECOND_YELLOW_CARD' ||
+          widget.resolved.event.eventType == 'RED_CARD';
+
   @override
   void initState() {
     super.initState();
@@ -45,18 +52,31 @@ class _MatchEventCardState extends State<MatchEventCard>
       vsync: this,
       duration: const Duration(milliseconds: 420),
     );
-    _fade = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _enterController, curve: Curves.easeOut));
-    _slide =
-        Tween<Offset>(
-          begin: Offset(_isHome ? -0.08 : 0.08, 0.05),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(parent: _enterController, curve: Curves.easeOutCubic),
-        );
-    _enterController.forward();
+    _fade = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _enterController, curve: Curves.easeOut),
+    );
+    _slide = Tween<Offset>(
+      begin: Offset(_isHome ? -0.08 : 0.08, 0.05),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(parent: _enterController, curve: Curves.easeOutCubic),
+    );
+
+    // Only animate the newest card on first mount; older cards appear instantly.
+    if (widget.isLatest) {
+      _enterController.forward();
+    } else {
+      _enterController.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MatchEventCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Replay ONLY when a card transitions into the "latest" state.
+    if (widget.isLatest && !oldWidget.isLatest) {
+      _enterController.forward(from: 0);
+    }
   }
 
   @override
@@ -88,52 +108,75 @@ class _MatchEventCardState extends State<MatchEventCard>
     final (icon, label, typeColor) = _describe(widget.resolved);
     final isGoal = widget.resolved.isGoal;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: _isHome ? Alignment.centerLeft : Alignment.centerRight,
-          end: _isHome ? Alignment.centerRight : Alignment.centerLeft,
-          colors: [
-            typeColor.withAlpha(isGoal ? 45 : 20),
-            Colors.black.withAlpha(widget.isLatest ? 140 : 90),
-          ],
-        ),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(_isHome ? 4 : 16),
-          topRight: Radius.circular(_isHome ? 16 : 4),
-          bottomLeft: const Radius.circular(16),
-          bottomRight: const Radius.circular(16),
-        ),
-        border: Border.all(
-          color: isGoal
-              ? typeColor.withAlpha(120)
-              : Colors.white.withAlpha(widget.isLatest ? 80 : 40),
-          width: isGoal ? 1.4 : 1.2,
-        ),
+    return ClipRRect(
+      borderRadius: BorderRadius.only(
+        topLeft: Radius.circular(_isHome ? 4 : 16),
+        topRight: Radius.circular(_isHome ? 16 : 4),
+        bottomLeft: const Radius.circular(16),
+        bottomRight: const Radius.circular(16),
       ),
-      child: Column(
-        crossAxisAlignment: _isHome
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildHeader(label, icon, typeColor),
-          const SizedBox(height: 8),
-          _buildPlayerRow(),
-          if (_hasAttribution()) ...[
-            const SizedBox(height: 6),
-            _buildAttributionLine(),
-          ],
-          if (widget.resolved.isGoal &&
-              widget.resolved.event.score != null) ...[
-            const SizedBox(height: 6),
-            _buildScoreLine(),
-          ],
-        ],
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _isCardEvent
+                ? _cardTintFor(widget.resolved.event.eventType)
+                : Colors.grey.withAlpha(isGoal ? 30 : 10),
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(_isHome ? 4 : 16),
+              topRight: Radius.circular(_isHome ? 16 : 4),
+              bottomLeft: const Radius.circular(16),
+              bottomRight: const Radius.circular(16),
+            ),
+            border: Border.all(
+              color: typeColor.withAlpha(
+                isGoal
+                    ? 140
+                    : _isCardEvent
+                    ? 160
+                    : (widget.isLatest ? 100 : 80),
+              ),
+              width: isGoal || _isCardEvent ? 1.4 : 1.0,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: _isHome
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(label, icon, typeColor),
+              const SizedBox(height: 8),
+              _buildPlayerRow(),
+              if (_hasAttribution()) ...[
+                const SizedBox(height: 6),
+                _buildAttributionLine(),
+              ],
+              if (widget.resolved.isGoal &&
+                  widget.resolved.event.score != null) ...[
+                const SizedBox(height: 6),
+                _buildScoreLine(),
+              ],
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  Color _cardTintFor(String type) {
+    switch (type) {
+      case 'YELLOW_CARD':
+        return Colors.amber.withAlpha(20);
+      case 'SECOND_YELLOW_CARD':
+        return Colors.deepOrange.withAlpha(25);
+      case 'RED_CARD':
+        return Colors.redAccent.withAlpha(25);
+      default:
+        return Colors.grey.withAlpha(10);
+    }
   }
 
   Widget _buildHeader(String label, IconData icon, Color typeColor) {
@@ -185,9 +228,9 @@ class _MatchEventCardState extends State<MatchEventCard>
     return _isHome
         ? header
         : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: header.children.reversed.toList(),
-          );
+      mainAxisSize: MainAxisSize.min,
+      children: header.children.reversed.toList(),
+    );
   }
 
   Widget _buildPlayerRow() {
@@ -195,33 +238,29 @@ class _MatchEventCardState extends State<MatchEventCard>
     final pid = event.playerId;
     final isHumanActor = pid != null && pid < 0;
 
-    // Regular squad player (may be null if unresolvable)
-    final player = widget.resolved.actor;
-
-    // Fallback name/position/club when player is null but we have a human actor
-    // (or any unresolved case) — rely on SquadPlayerModel when available.
+    final Widget thumb;
     final String displayName;
     final String displaySubtitle;
-    if (player != null) {
-      displayName = StringUtils.capitalizeWords(player.name);
-      displaySubtitle = '${player.position} · ${player.club}';
-    } else {
-      // No player data at all — render nothing rather than guess
-      return const SizedBox.shrink();
-    }
 
-    final Widget thumb;
     if (isHumanActor) {
       final managerUserId = -pid;
       final managerUser = _pickManagerByUserId(managerUserId);
       if (managerUser == null) return const SizedBox.shrink();
+
       thumb = SizedBox(
         width: 100,
         height: 100 * (1266 / 900),
         child: UserCard(width: 100, user: managerUser),
       );
+      displayName = StringUtils.capitalizeWords(managerUser.name);
+      displaySubtitle = '';
     } else {
+      final player = widget.resolved.actor;
+      if (player == null) return const SizedBox.shrink();
+
       thumb = _buildPlayerCardThumb(player);
+      displayName = StringUtils.capitalizeWords(player.name);
+      displaySubtitle = '${player.position} · ${player.club}';
     }
 
     final info = Column(
@@ -241,18 +280,20 @@ class _MatchEventCardState extends State<MatchEventCard>
             decoration: TextDecoration.none,
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          displaySubtitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: _isHome ? TextAlign.left : TextAlign.right,
-          style: TextStyle(
-            color: Colors.grey.shade400,
-            fontSize: 11,
-            decoration: TextDecoration.none,
+        if (displaySubtitle.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            displaySubtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: _isHome ? TextAlign.left : TextAlign.right,
+            style: TextStyle(
+              color: Colors.grey.shade400,
+              fontSize: 11,
+              decoration: TextDecoration.none,
+            ),
           ),
-        ),
+        ],
       ],
     );
 
@@ -375,14 +416,14 @@ class _MatchEventCardState extends State<MatchEventCard>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: _sideColor.withAlpha(40),
+        color: Colors.black.withAlpha(80),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _sideColor.withAlpha(100), width: 1),
+        border: Border.all(color: Colors.white.withAlpha(50), width: 1),
       ),
       child: Text(
         '${s.p1} – ${s.p2}',
-        style: TextStyle(
-          color: _sideColor,
+        style: const TextStyle(
+          color: Colors.white,
           fontSize: 13,
           fontWeight: FontWeight.w900,
           letterSpacing: 1,
@@ -394,25 +435,81 @@ class _MatchEventCardState extends State<MatchEventCard>
 
   (IconData, String, Color) _describe(ResolvedEvent r) {
     switch (r.event.eventType) {
+    // ---- Scoring ----
       case 'GOAL':
         return (Icons.sports_soccer_rounded, 'GOAL!', Colors.greenAccent);
       case 'PENALTY_SCORED':
-        return (Icons.flag_rounded, 'PENALTY SCORED', Colors.greenAccent);
+        return (Icons.flag_rounded, 'PENALTY!', Colors.greenAccent);
+      case 'OWN_GOAL':
+        return (Icons.sports_soccer_rounded, 'OWN GOAL', Colors.redAccent);
+      case 'PENALTY_MISSED':
+        return (Icons.block_rounded, 'PENALTY MISSED', Colors.orangeAccent);
+      case 'PENALTY_SAVED':
+        return (Icons.back_hand_rounded, 'PENALTY SAVED', Colors.lightBlueAccent);
+      case 'GOAL_DISALLOWED':
+        return (Icons.gavel_rounded, 'DISALLOWED', Colors.redAccent);
+
+    // ---- Discipline ----
+      case 'YELLOW_CARD':
+        return (Icons.style_rounded, 'YELLOW CARD', Colors.amber);
+      case 'SECOND_YELLOW_CARD':
+        return (Icons.style_rounded, 'SECOND YELLOW', Colors.deepOrange);
+      case 'RED_CARD':
+        return (Icons.style_rounded, 'RED CARD', Colors.redAccent);
+
+    // ---- Match lifecycle ----
+      case 'KICK_OFF':
+        return (Icons.play_arrow_rounded, 'KICK OFF', Colors.white70);
+      case 'HALF_TIME':
+        return (Icons.pause_rounded, 'HALF TIME', Colors.white70);
+      case 'SECOND_HALF_START':
+        return (Icons.play_arrow_rounded, 'SECOND HALF', Colors.white70);
+      case 'FULL_TIME':
+        return (Icons.stop_rounded, 'FULL TIME', Colors.white70);
+
+    // ---- Gameplay ----
       case 'SAVE':
         return (Icons.back_hand_rounded, 'SAVE', Colors.lightBlueAccent);
       case 'SHOT_BLOCKED':
         return (Icons.shield_rounded, 'BLOCKED', Colors.orange.shade300);
       case 'SHOT_OFF_TARGET':
         return (
-          Icons.arrow_outward_rounded,
-          'OFF TARGET',
-          Colors.grey.shade400,
+        Icons.arrow_outward_rounded,
+        'OFF TARGET',
+        Colors.grey.shade400,
         );
+      case 'SHOT_ON_TARGET':
+        return (Icons.adjust_rounded, 'ON TARGET', Colors.lightBlueAccent);
+      case 'WOODWORK_HIT':
+        return (Icons.vertical_align_center_rounded, 'WOODWORK!', Colors.amber);
+      case 'CORNER_KICK':
+        return (Icons.flag_outlined, 'CORNER', Colors.grey.shade400);
+      case 'FREE_KICK':
+        return (Icons.sports_soccer_outlined, 'FREE KICK', Colors.grey.shade400);
+      case 'FOUL':
+        return (Icons.person_off_rounded, 'FOUL', Colors.grey.shade400);
+      case 'OFFSIDE':
+        return (Icons.flag_outlined, 'OFFSIDE', Colors.grey.shade400);
+
+    // ---- VAR ----
+      case 'VAR_REVIEW':
+        return (Icons.travel_explore_rounded, 'VAR REVIEW', Colors.cyan);
+      case 'VAR_GOAL_AWARDED':
+        return (Icons.check_circle_rounded, 'GOAL AWARDED', Colors.greenAccent);
+      case 'VAR_GOAL_DISALLOWED':
+        return (Icons.cancel_rounded, 'GOAL DISALLOWED', Colors.redAccent);
+      case 'VAR_PENALTY_AWARDED':
+        return (Icons.check_circle_rounded, 'PENALTY AWARDED', Colors.greenAccent);
+      case 'VAR_PENALTY_CANCELLED':
+        return (Icons.cancel_rounded, 'PENALTY CANCELLED', Colors.redAccent);
+      case 'VAR_CARD_UPGRADED':
+        return (Icons.style_rounded, 'CARD UPGRADED', Colors.redAccent);
+
       default:
         return (
-          Icons.info_outline_rounded,
-          r.event.eventType.replaceAll('_', ' '),
-          Colors.grey.shade400,
+        Icons.info_outline_rounded,
+        r.event.eventType.replaceAll('_', ' '),
+        Colors.grey.shade400,
         );
     }
   }
