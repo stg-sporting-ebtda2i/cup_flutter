@@ -36,6 +36,7 @@ class _UserCardState extends State<UserCard> {
 
   void _fetchTextColor() async {
     _colorProvider = context.read<IconsTextColorProvider>();
+    if (widget.user.iconKey == null) return;
     Color color = await _colorProvider.getIconTextColor(
       key: widget.user.iconKey!,
       url: widget.user.iconUrl,

@@ -29,18 +29,24 @@ class MatchRequestProvider extends ChangeNotifier {
     _drain();
   }
 
+  bool _autoPushedThisSession = false;
+  void resumeActiveMatchIfAny() => _maybeResumeActiveMatch();
+
   void _maybeResumeActiveMatch() {
     final active = gameState.activeMatches;
-    if (active.isEmpty) return;
-
-    // Route-aware guard: don't push if the screen is already on the stack
+    if (active.isEmpty) {
+      _autoPushedThisSession = false;
+      return;
+    }
+    if (_autoPushedThisSession) return;
     if (activeMatchObserver.isActiveMatchOnStack) return;
 
-    final matchId = active.first.id;
     final ctx = NavigationService.navigatorKey.currentContext;
     if (ctx == null || !ctx.mounted) return;
 
+    final matchId = active.first.id;
     debugPrint('[resume] pushing ActiveMatchScreen for match $matchId');
+    _autoPushedThisSession = true;
     Navigator.pushNamed(
       ctx,
       AppRoutes.activeMatch,

@@ -77,8 +77,28 @@ void main() {
 
 final activeMatchObserver = ActiveMatchObserver();
 
-class PiehmeCup extends StatelessWidget {
+class PiehmeCup extends StatefulWidget {
   const PiehmeCup({super.key});
+
+  @override
+  State<PiehmeCup> createState() => _PiehmeCupState();
+}
+
+class _PiehmeCupState extends State<PiehmeCup> {
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Give the navigator + providers a moment to be ready, then resume.
+      // `_maybeResumeActiveMatch` is public-ish — expose it.
+      final ctx = NavigationService.navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        final provider = ctx.read<MatchRequestProvider>();
+        provider.resumeActiveMatchIfAny();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

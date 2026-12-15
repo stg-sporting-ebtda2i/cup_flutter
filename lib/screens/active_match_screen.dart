@@ -1,12 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/models/match_event.dart';
 import 'package:piehme_cup_flutter/models/match.dart';
+import 'package:piehme_cup_flutter/models/match_helper.dart';
+import 'package:piehme_cup_flutter/models/squad_player.dart';
+import 'package:piehme_cup_flutter/models/user.dart';
 import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/services/match_service.dart';
+import 'package:piehme_cup_flutter/services/users_service.dart';
 import 'package:piehme_cup_flutter/themes/main_colors_extension.dart';
 import 'package:piehme_cup_flutter/themes/states_colors_extension.dart';
+import 'package:piehme_cup_flutter/widgets/goal_celebration_overlay.dart';
+import 'package:piehme_cup_flutter/widgets/match_event_card.dart';
+import 'package:piehme_cup_flutter/widgets/user_card.dart';
 import 'package:provider/provider.dart';
 
 class ActiveMatchScreen extends StatefulWidget {
@@ -25,20 +32,27 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   late AnimationController _ticker;
 
   Match? _match;
+  User? _homeUser;
+  User? _awayUser;
   bool _loading = true;
   String? _error;
+
+  int? _lastVisibleEventId;
+  Color _homeColor = Colors.greenAccent;
+  Color _awayColor = Colors.amber;
 
   @override
   void initState() {
     super.initState();
-    _ticker = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    )
-      ..repeat()
-      ..addListener(() {
-        if (mounted && _match != null) setState(() {});
-      });
+    _ticker =
+        AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 500),
+          )
+          ..repeat()
+          ..addListener(() {
+            if (mounted && _match != null) setState(() {});
+          });
     _loadMatch();
   }
 
@@ -51,6 +65,9 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
         _error = null;
         _loading = false;
       });
+      // Pre-load both manager cards in parallel — match starts with the
+      // header already populated.
+      _loadUsers(match);
     } catch (e, st) {
       debugPrint('ActiveMatchScreen._loadMatch error: $e\n$st');
       if (!mounted) return;
@@ -61,13 +78,30 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     }
   }
 
+  Future<void> _loadUsers(Match match) async {
+    try {
+      final results = await Future.wait([
+        UsersService.getOtherUserIcon(match.player1Id),
+        UsersService.getOtherUserIcon(match.player2Id),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _homeUser = results[0];
+        _awayUser = results[1];
+      });
+    } catch (e) {
+      debugPrint('ActiveMatchScreen._loadUsers error: $e');
+      // Silent failure — header falls back to placeholder cards.
+    }
+  }
+
   @override
   void dispose() {
     _ticker.dispose();
     super.dispose();
   }
 
-  // ---- Timing (all null-safe) ----
+  // ---- Timing ----
 
   int _realElapsedSeconds(Match m, DateTime serverNow) =>
       serverNow.difference(m.startsAt).inSeconds;
@@ -75,15 +109,16 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   double _gameMinute(Match m, DateTime serverNow) {
     final elapsed = _realElapsedSeconds(m, serverNow);
     if (elapsed <= 0) return 0;
-    if (elapsed >= m.durationSeconds) return _maxGameMinute.toDouble();
-    return (elapsed / m.durationSeconds) * _maxGameMinute;
+    final duration = m.effectiveDurationSeconds;
+    if (elapsed >= duration) return _maxGameMinute.toDouble();
+    return (elapsed / duration) * _maxGameMinute;
   }
 
   bool _isBeforeKickoff(Match m, DateTime serverNow) =>
       serverNow.isBefore(m.startsAt);
 
   bool _isFinished(Match m, DateTime serverNow) =>
-      _realElapsedSeconds(m, serverNow) >= m.durationSeconds;
+      _realElapsedSeconds(m, serverNow) >= m.effectiveDurationSeconds;
 
   List<MatchEvent> _visibleEvents(Match m, DateTime serverNow) {
     final minute = _gameMinute(m, serverNow);
@@ -92,13 +127,71 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     return visible;
   }
 
-  ({int p1, int p2}) _currentScore(List<MatchEvent> visible) {
-    ({int p1, int p2})? last;
+  ({int p1, int p2}) _currentScore(
+    Match m,
+    List<MatchEvent> visible, {
+    required bool finished,
+  }) {
+    if (finished && m.player1Score != null && m.player2Score != null) {
+      return (p1: m.player1Score!, p2: m.player2Score!);
+    }
     for (final e in visible) {
       final s = e.score;
-      if (s != null) last = s;
+      if (s != null) return s;
     }
-    return last ?? (p1: 0, p2: 0);
+    return (p1: 0, p2: 0);
+  }
+
+  ResolvedEvent _resolveEvent(Match m, MatchEvent e) {
+    final side = m.sideOfUser(e.userId) ?? 'home';
+    SquadPlayerModel? actor;
+    if (e.eventType == 'SAVE') {
+      actor = m.findPlayer(e.shooterId);
+    } else {
+      actor = m.findPlayer(e.playerId);
+    }
+    return ResolvedEvent(
+      event: e,
+      side: side,
+      actor: actor,
+      shooter: m.findPlayer(e.shooterId),
+      assist: m.findPlayer(e.assistPlayerId),
+      goalkeeper: m.findPlayer(e.goalkeeperId),
+    );
+  }
+
+  // ---- Goal celebration detection ----
+
+  void _detectNewGoal(Match m, List<MatchEvent> visible) {
+    final topVisibleId = visible.isNotEmpty ? visible.first.id : null;
+    if (topVisibleId == null || topVisibleId == _lastVisibleEventId) return;
+
+    final previousId = _lastVisibleEventId;
+    _lastVisibleEventId = topVisibleId;
+
+    // First observation of the feed — don't replay historical goals
+    if (previousId == null) return;
+
+    final newEvents = visible.where((e) => e.id > previousId).toList();
+    if (newEvents.isEmpty) return;
+
+    final goal = newEvents.firstWhere(
+      (e) => e.eventType == 'GOAL' || e.eventType == 'PENALTY_SCORED',
+      orElse: () => newEvents.first,
+    );
+
+    if (goal.eventType != 'GOAL' && goal.eventType != 'PENALTY_SCORED') return;
+
+    final resolved = _resolveEvent(m, goal);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      GoalCelebrationOverlay.show(
+        context,
+        scorer: resolved.actor?.name ?? 'Unknown',
+        side: resolved.side,
+        color: resolved.side == 'home' ? _homeColor : _awayColor,
+      );
+    });
   }
 
   // ---- Build ----
@@ -111,7 +204,10 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     final colorsExt = Theme.of(context).extension<StatesColorsExtension>();
     final mainColorsExt = Theme.of(context).extension<MainColorsExtension>();
 
-    final mainColor = colorsExt?.mainColor ?? Colors.greenAccent;
+    _homeColor = colorsExt?.mainColor ?? Colors.greenAccent;
+    _awayColor = Colors.amber;
+
+    final mainColor = _homeColor;
     final topGradient = mainColorsExt?.topGradient ?? Colors.grey[900]!;
 
     final m = _match;
@@ -139,9 +235,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
               colors: [topGradient, Colors.grey[900]!],
             ),
           ),
-          child: SafeArea(
-            child: _buildBody(m, mainColor, serverNow),
-          ),
+          child: SafeArea(child: _buildBody(m, mainColor, serverNow)),
         ),
       ),
     );
@@ -195,101 +289,103 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     final beforeKickoff = _isBeforeKickoff(m, serverNow);
     final finished = _isFinished(m, serverNow);
     final visible = _visibleEvents(m, serverNow);
-    final score = _currentScore(visible);
+    final score = _currentScore(m, visible, finished: finished);
     final minute = _gameMinute(m, serverNow);
+
+    _detectNewGoal(m, visible);
 
     return Column(
       children: [
         _buildScoreHeader(m, mainColor, score, beforeKickoff),
         _buildClockBar(mainColor, minute, beforeKickoff, finished),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Expanded(
           child: beforeKickoff
               ? _buildKickoffCountdown(m, mainColor, serverNow)
               : visible.isEmpty
               ? _buildNoEventsYet()
-              : _buildEventFeed(m, mainColor, visible),
+              : _buildEventFeed(m, visible),
         ),
         if (finished) _buildResultFooter(m, mainColor, score),
       ],
     );
   }
 
+  // ---- Header with two manager cards ----
+
   Widget _buildScoreHeader(
-      Match m,
-      Color mainColor,
-      ({int p1, int p2}) score,
-      bool beforeKickoff,
-      ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+    Match m,
+    Color mainColor,
+    ({int p1, int p2}) score,
+    bool beforeKickoff,
+  ) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = ((screenWidth - 140) / 2).clamp(100.0, 120.0);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  m.player1,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                _buildManagerCard(_homeUser, cardWidth),
+                const SizedBox(height: 4),
                 Text(
                   'HOME',
                   style: TextStyle(
                     color: Colors.grey.shade500,
-                    fontSize: 10,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
                     letterSpacing: 1.5,
                   ),
                 ),
               ],
             ),
           ),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.black.withAlpha(140),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: mainColor.withAlpha(77), width: 1.5),
-            ),
-            child: Text(
-              beforeKickoff ? 'vs' : '${score.p1}  –  ${score.p2}',
-              style: TextStyle(
-                color: beforeKickoff ? Colors.grey.shade400 : Colors.white,
-                fontSize: beforeKickoff ? 20 : 28,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1,
-                shadows: beforeKickoff
-                    ? null
-                    : [Shadow(color: mainColor.withAlpha(150), blurRadius: 12)],
+          Padding(
+            padding: const EdgeInsets.only(top: 44),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.black.withAlpha(160),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: mainColor.withAlpha(77), width: 1.5),
+              ),
+              child: Text(
+                beforeKickoff ? 'vs' : '${score.p1} – ${score.p2}',
+                style: TextStyle(
+                  color: beforeKickoff ? Colors.grey.shade400 : Colors.white,
+                  fontSize: beforeKickoff ? 18 : 24,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
+                  shadows: beforeKickoff
+                      ? null
+                      : [
+                          Shadow(
+                            color: mainColor.withAlpha(150),
+                            blurRadius: 12,
+                          ),
+                        ],
+                ),
               ),
             ),
           ),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  m.player2,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                _buildManagerCard(_awayUser, cardWidth),
+                const SizedBox(height: 4),
                 Text(
                   'AWAY',
                   style: TextStyle(
                     color: Colors.grey.shade500,
-                    fontSize: 10,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
                     letterSpacing: 1.5,
                   ),
                 ),
@@ -301,12 +397,57 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     );
   }
 
+  Widget _buildManagerCard(User? user, double cardWidth) {
+    // Full UserCard if the user has an icon card
+    if (user != null && user.iconKey != null) {
+      return UserCard(width: cardWidth, user: user);
+    }
+
+    // Fallback: avatar + name (also used while loading)
+    return Container(
+      width: cardWidth,
+      height: cardWidth * (1266 / 900),
+      decoration: BoxDecoration(
+        color: Colors.black.withAlpha(120),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withAlpha(40), width: 1),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.person,
+            size: cardWidth * 0.35,
+            color: Colors.grey.shade500,
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              user?.name ?? '…',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: cardWidth * 0.09,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---- Clock bar ----
+
   Widget _buildClockBar(
-      Color mainColor,
-      double minute,
-      bool beforeKickoff,
-      bool finished,
-      ) {
+    Color mainColor,
+    double minute,
+    bool beforeKickoff,
+    bool finished,
+  ) {
     final progress = beforeKickoff
         ? 0.0
         : finished
@@ -321,12 +462,12 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: progress,
-              minHeight: 8,
+              minHeight: 6,
               backgroundColor: Colors.black.withAlpha(102),
               color: finished ? Colors.grey.shade500 : mainColor,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -337,8 +478,10 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                     ? 'FULL TIME'
                     : "${minute.toInt()}'",
                 style: TextStyle(
-                  color: finished ? Colors.amber.shade300 : Colors.grey.shade400,
-                  fontSize: 12,
+                  color: finished
+                      ? Colors.amber.shade300
+                      : Colors.grey.shade400,
+                  fontSize: 11,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1,
                 ),
@@ -347,7 +490,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                 finished ? 'Match ended' : '$_maxGameMinute\'',
                 style: TextStyle(
                   color: Colors.grey.shade500,
-                  fontSize: 11,
+                  fontSize: 10,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -357,6 +500,8 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
       ),
     );
   }
+
+  // ---- Kickoff countdown ----
 
   Widget _buildKickoffCountdown(Match m, Color mainColor, DateTime serverNow) {
     final remaining = m.startsAt.difference(serverNow);
@@ -382,8 +527,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                 ),
               ],
             ),
-            child: const Icon(Icons.schedule_rounded,
-                color: Colors.black54, size: 50),
+            child: const Icon(
+              Icons.schedule_rounded,
+              color: Colors.black54,
+              size: 50,
+            ),
           ),
           const SizedBox(height: 24),
           Text(
@@ -413,8 +561,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.hourglass_empty_rounded,
-              color: Colors.grey.shade600, size: 60),
+          Icon(
+            Icons.hourglass_empty_rounded,
+            color: Colors.grey.shade600,
+            size: 60,
+          ),
           const SizedBox(height: 16),
           Text(
             'No events yet',
@@ -434,26 +585,34 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     );
   }
 
-  Widget _buildEventFeed(Match m, Color mainColor, List<MatchEvent> events) {
+  Widget _buildEventFeed(Match m, List<MatchEvent> events) {
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       itemCount: events.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final event = events[index];
-        return _EventCard(
-          key: ValueKey('${event.id}_${event.sequence}'),
-          event: event,
-          mainColor: mainColor,
+        final resolved = _resolveEvent(m, event);
+        return MatchEventCard(
+          // key: ValueKey(
+          //   '${event.id}_${event.sequence}_${resolved.actor?.imgLink ?? ''}',
+          // ),
+          resolved: resolved,
           isLatest: index == 0,
-          homePlayer: m.player1,
-          awayPlayer: m.player2,
+          homeColor: _homeColor,
+          awayColor: _awayColor,
+          homeUser: _homeUser,
+          awayUser: _awayUser,
         );
       },
     );
   }
 
-  Widget _buildResultFooter(Match m, Color mainColor, ({int p1, int p2}) score) {
+  Widget _buildResultFooter(
+    Match m,
+    Color mainColor,
+    ({int p1, int p2}) score,
+  ) {
     String result;
     Color resultColor;
     if (score.p1 > score.p2) {
@@ -517,121 +676,5 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
         ],
       ),
     );
-  }
-}
-
-// ---- Event card widget ----
-
-class _EventCard extends StatelessWidget {
-  final MatchEvent event;
-  final Color mainColor;
-  final bool isLatest;
-  final String homePlayer;
-  final String awayPlayer;
-
-  const _EventCard({
-    super.key,
-    required this.event,
-    required this.mainColor,
-    required this.isLatest,
-    required this.homePlayer,
-    required this.awayPlayer,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final (icon, label, color) = _describe(event.eventType);
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.black.withAlpha(isLatest ? 120 : 80),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isLatest ? color.withAlpha(120) : Colors.white.withAlpha(20),
-          width: isLatest ? 1.5 : 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withAlpha(50),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _buildSubtitle(),
-                  style: TextStyle(
-                    color: Colors.grey.shade400,
-                    fontSize: 12,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          Text(
-            "${event.eventMinute}'",
-            style: TextStyle(
-              color: Colors.grey.shade500,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _buildSubtitle() {
-    switch (event.eventType) {
-      case 'GOAL':
-        final s = event.score;
-        if (s != null) return 'Score: ${s.p1} – ${s.p2}';
-        return 'Goal!';
-      case 'SAVE':
-        return 'Goalkeeper saved the shot';
-      case 'SHOT_BLOCKED':
-        return 'Shot blocked';
-      case 'SHOT_OFF_TARGET':
-        return 'Shot off target';
-      default:
-        return event.eventType.replaceAll('_', ' ').toLowerCase();
-    }
-  }
-
-  (IconData, String, Color) _describe(String type) {
-    switch (type) {
-      case 'GOAL':
-        return (Icons.sports_soccer_rounded, 'GOAL!', Colors.greenAccent);
-      case 'SAVE':
-        return (Icons.back_hand_rounded, 'Save', Colors.lightBlueAccent);
-      case 'SHOT_BLOCKED':
-        return (Icons.shield_rounded, 'Shot Blocked', Colors.orange.shade300);
-      case 'SHOT_OFF_TARGET':
-        return (Icons.arrow_outward_rounded, 'Off Target', Colors.grey.shade400);
-      default:
-        return (Icons.info_outline_rounded, type, Colors.grey.shade400);
-    }
   }
 }

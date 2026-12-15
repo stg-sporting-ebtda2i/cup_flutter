@@ -28,17 +28,20 @@ class CardsUtils {
         children: [
           Hero(
             tag: "user-card",
-            child: SizedBox(
-              width: 900 * cardHeight / 1266,
-              height: cardHeight,
-              child: UserCard(
+            child: Material(
+              type: MaterialType.transparency,
+              child: SizedBox(
                 width: 900 * cardHeight / 1266,
-                user: provider.user,
-                onClick: clickable
-                    ? () {
-                        Navigator.pushNamed(context, AppRoutes.userCard);
-                      }
-                    : () {},
+                height: cardHeight,
+                child: UserCard(
+                  width: 900 * cardHeight / 1266,
+                  user: provider.user,
+                  onClick: clickable
+                      ? () {
+                          Navigator.pushNamed(context, AppRoutes.userCard);
+                        }
+                      : () {},
+                ),
               ),
             ),
           ),

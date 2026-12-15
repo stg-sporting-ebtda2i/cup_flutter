@@ -40,9 +40,9 @@ class MatchEvent {
   }
 
   factory MatchEvent.fromJson(Map<String, dynamic> json) => MatchEvent(
-    id: json['id'] as int,
-    eventMinute: json['eventMinute'] as int,
-    sequence: json['sequence'] as int,
+    id: (json['id'] as num).toInt(),
+    eventMinute: (json['eventMinute'] as num).toInt(),
+    sequence: (json['sequence'] as num).toInt(),
     eventType: json['eventType'] as String,
     userId: (json['userId'] as num).toInt(),
     playerId: (json['playerId'] as num?)?.toInt(),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/models/match_request.dart';
 import 'package:piehme_cup_flutter/themes/states_colors_extension.dart';
+import 'package:piehme_cup_flutter/utils/string_utils.dart';
 import 'package:piehme_cup_flutter/widgets/widgets_button.dart';
 import 'package:piehme_cup_flutter/widgets/widgets_custom_outlined_button.dart';
 
@@ -253,7 +254,7 @@ class _MatchRequestDialogState extends State<MatchRequestDialog>
         ),
         children: [
           TextSpan(
-            text: widget.request.sender,
+            text: StringUtils.capitalizeWords(widget.request.sender),
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,

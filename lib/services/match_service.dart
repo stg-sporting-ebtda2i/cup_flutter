@@ -8,6 +8,8 @@ class MatchService {
   /// Full match with events.
   static Future<Match> getMatch(int matchId) async {
     final response = await Request.getFrom('/match/$matchId');
+    print('MATCH --> $response');
+    print('MATCH --> ${jsonDecode(response.body) as Map<String, dynamic>}');
     return Match.fromJson(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
