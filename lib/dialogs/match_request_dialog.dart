@@ -10,6 +10,7 @@ import 'package:piehme_cup_flutter/widgets/widgets_custom_outlined_button.dart';
 class MatchRequestDialog extends StatefulWidget {
   final MatchRequest request;
   final DateTime Function() serverNow;
+  final bool Function() shouldClose;
   final Future<bool> Function() onAccept;
   final Future<bool> Function() onDecline;
 
@@ -17,6 +18,7 @@ class MatchRequestDialog extends StatefulWidget {
     super.key,
     required this.request,
     required this.serverNow,
+    required this.shouldClose,
     required this.onAccept,
     required this.onDecline,
   });
@@ -25,6 +27,7 @@ class MatchRequestDialog extends StatefulWidget {
     required BuildContext context,
     required MatchRequest request,
     required DateTime Function() serverNow,
+    required bool Function() shouldClose,
     required Future<bool> Function() onAccept,
     required Future<bool> Function() onDecline,
   }) {
@@ -34,8 +37,8 @@ class MatchRequestDialog extends StatefulWidget {
       barrierLabel: 'MatchRequest',
       barrierColor: Colors.black.withAlpha(180),
       transitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (ctx, _, __) => const SizedBox.shrink(),
-      transitionBuilder: (ctx, anim, _, __) {
+      pageBuilder: (ctx, _, _) => const SizedBox.shrink(),
+      transitionBuilder: (ctx, anim, _, _) {
         final curved = CurvedAnimation(parent: anim, curve: Curves.elasticOut);
         return ScaleTransition(
           scale: Tween(begin: 0.8, end: 1.0).animate(curved),
@@ -44,6 +47,7 @@ class MatchRequestDialog extends StatefulWidget {
             child: MatchRequestDialog(
               request: request,
               serverNow: serverNow,
+              shouldClose: shouldClose,
               onAccept: onAccept,
               onDecline: onDecline,
             ),
@@ -72,7 +76,13 @@ class _MatchRequestDialogState extends State<MatchRequestDialog>
     AnimationController(vsync: this, duration: const Duration(seconds: 1))
       ..repeat()
       ..addListener(() {
-        if (mounted) setState(() {});
+        if (!mounted) return;
+        // Close immediately if the request is no longer valid on the server
+        if (!_busy && widget.shouldClose()) {
+          _close(MatchRequestResponse.dismissed);
+          return;
+        }
+        setState(() {});
       });
     _scheduleExpiry();
   }
@@ -169,7 +179,11 @@ class _MatchRequestDialogState extends State<MatchRequestDialog>
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Colors.grey[850]!, Colors.grey[900]!, Colors.grey[850]!],
+                colors: [
+                  Colors.grey[850]!,
+                  Colors.grey[900]!,
+                  Colors.grey[850]!,
+                ],
               ),
               borderRadius: BorderRadius.circular(20),
             ),

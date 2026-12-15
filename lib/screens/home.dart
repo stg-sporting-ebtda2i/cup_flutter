@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/providers/buttons_visibility_provider.dart';
+import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/screens/requested_attendance_screen.dart';
 import 'package:piehme_cup_flutter/themes/main_colors_extension.dart';
+import 'package:piehme_cup_flutter/widgets/active_match_banner.dart';
+import 'package:piehme_cup_flutter/widgets/outgoing_request_banner.dart';
 import 'package:provider/provider.dart';
 import 'show_quizzes_list.dart';
 import 'lineup.dart';
@@ -22,6 +26,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   final List<Widget> _widgetOptions = <Widget>[];
   late AnimationController _animationController;
   late Animation<double> _animation;
+
+  Timer? _bannerTimer;
 
   @override
   void initState() {
@@ -44,6 +50,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _animationController.forward();
     });
+
+    // 1-second tick to refresh banner countdowns/progress bars
+    _bannerTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final gs = context.read<GameStateProvider>();
+      if (gs.activeMatches.isNotEmpty || gs.outgoingRequests.isNotEmpty) {
+        setState(() {});
+      }
+    });
   }
 
   void _initializeWidgets() {
@@ -64,6 +79,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
+    _bannerTimer?.cancel();
     _animationController.dispose();
     super.dispose();
   }
@@ -88,6 +104,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     ];
 
     ButtonsVisibilityProvider provider = context.read<ButtonsVisibilityProvider>();
+    final gameState = context.watch<GameStateProvider>();
+
+    final liveMatches = gameState.activeMatches
+        .where((m) => m.status.toUpperCase() != 'FINISHED' &&
+        m.status.toUpperCase() != 'COMPLETED')
+        .toList();
+    final liveRequests = gameState.outgoingRequests
+        .where((r) => r.isPending)
+        .toList();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -99,6 +124,36 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 ? _widgetOptions.elementAt(_selectedIndex)
                 : const CircularProgressIndicator(),
           ),
+
+          // Banners — active matches + outgoing requests
+          if (liveMatches.isNotEmpty || liveRequests.isNotEmpty)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ...liveMatches.map((m) => ActiveMatchBanner(
+                          key: ValueKey('active_${m.id}'),
+                          match: m,
+                          onDismiss: () {},
+                        )),
+                        ...liveRequests.map((r) => OutgoingRequestBanner(
+                          key: ValueKey('outgoing_${r.id}'),
+                          request: r,
+                        )),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // Animated glass effect bottom navigation bar
           if (_widgetOptions.length >= 2)

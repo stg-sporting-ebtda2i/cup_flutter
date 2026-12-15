@@ -80,7 +80,7 @@ class GameStateProvider extends ChangeNotifier {
     } catch (e) {
       // If sync fails (e.g. offline), we keep the last known state.
       // We don't notifyListeners() here so the UI doesn't flicker.
-      debugPrint('GameState sync failed: $e');
+      print('GameState sync failed: $e');
     }
   }
 }

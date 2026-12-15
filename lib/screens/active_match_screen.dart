@@ -73,7 +73,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
       // header already populated.
       _loadUsers(match);
     } catch (e, st) {
-      debugPrint('ActiveMatchScreen._loadMatch error: $e\n$st');
+      print('ActiveMatchScreen._loadMatch error: $e\n$st');
       if (!mounted) return;
       setState(() {
         _error = e.toString();
@@ -94,7 +94,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
         _awayUser = results[1];
       });
     } catch (e) {
-      debugPrint('ActiveMatchScreen._loadUsers error: $e');
+      print('ActiveMatchScreen._loadUsers error: $e');
       // Silent failure — header falls back to placeholder cards.
     }
   }

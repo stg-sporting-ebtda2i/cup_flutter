@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/dialogs/match_request_dialog.dart';
-import 'package:piehme_cup_flutter/main.dart';
+import 'package:piehme_cup_flutter/dialogs/message.dart';
+import 'package:piehme_cup_flutter/models/match.dart';
 import 'package:piehme_cup_flutter/models/match_request.dart';
 import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/routes/app_routes.dart';
@@ -17,41 +20,27 @@ class MatchRequestProvider extends ChangeNotifier {
   final List<MatchRequest> _queue = [];
   final Set<int> _shown = {};
   bool _showing = false;
+  int? _currentlyShowingId;
+  Match? _lastAcceptedMatch;
+
+  static const _blockedRoutes = {
+    '/home/activeMatch',
+    '/home/quiz',
+    '/home/waiting_for_match',
+  };
 
   void _onGameStateChanged() {
+    final currentIncomingIds = gameState.incomingRequests.map((r) => r.id).toSet();
+    _shown.removeWhere((id) => !currentIncomingIds.contains(id));
+
     for (final req in gameState.incomingRequests) {
       if (!req.isPending) continue;
+      if (req.id == _currentlyShowingId) continue;
       if (_shown.contains(req.id)) continue;
       if (_queue.any((r) => r.id == req.id)) continue;
       _queue.add(req);
     }
-    _maybeResumeActiveMatch();
     _drain();
-  }
-
-  bool _autoPushedThisSession = false;
-  void resumeActiveMatchIfAny() => _maybeResumeActiveMatch();
-
-  void _maybeResumeActiveMatch() {
-    final active = gameState.activeMatches;
-    if (active.isEmpty) {
-      _autoPushedThisSession = false;
-      return;
-    }
-    if (_autoPushedThisSession) return;
-    if (activeMatchObserver.isActiveMatchOnStack) return;
-
-    final ctx = NavigationService.navigatorKey.currentContext;
-    if (ctx == null || !ctx.mounted) return;
-
-    final matchId = active.first.id;
-    debugPrint('[resume] pushing ActiveMatchScreen for match $matchId');
-    _autoPushedThisSession = true;
-    Navigator.pushNamed(
-      ctx,
-      AppRoutes.activeMatch,
-      arguments: {'matchId': matchId},
-    );
   }
 
   Future<void> _drain() async {
@@ -61,33 +50,73 @@ class MatchRequestProvider extends ChangeNotifier {
     final req = _queue.removeAt(0);
     final ctx = NavigationService.navigatorKey.currentContext;
 
-    if (ctx == null) {
+    if (ctx == null || !ctx.mounted) {
+      _queue.insert(0, req);
       _showing = false;
       return;
     }
-    _shown.add(req.id);
 
+    // Skip on blocked screens
+    final routeName = ModalRoute.of(ctx)?.settings.name;
+    if (routeName != null && _blockedRoutes.contains(routeName)) {
+      debugPrint('[req] route $routeName blocked — requeueing id=${req.id}');
+      _queue.insert(0, req);
+      _showing = false;
+      return;
+    }
+
+    if (!req.isPending) {
+      _showing = false;
+      _drain();
+      return;
+    }
+
+    _currentlyShowingId = req.id;
     final result = await MatchRequestDialog.show(
       context: ctx,
       request: req,
       serverNow: () => gameState.serverNow,
+      shouldClose: () => _shouldDialogClose(req.id),
       onAccept: () => _respond(req, accept: true),
       onDecline: () => _respond(req, accept: false),
     );
 
+    _currentlyShowingId = null;
+    if (result == MatchRequestResponse.accepted ||
+        result == MatchRequestResponse.declined ||
+        result == MatchRequestResponse.expired) {
+      _shown.add(req.id);
+    }
     if (result == MatchRequestResponse.accepted) {
       await gameState.sync();
-      // _maybeResumeActiveMatch will push ActiveMatchScreen from sync's notify
+      final acceptedMatch = _lastAcceptedMatch;
+      _lastAcceptedMatch = null;
+      final navCtx = NavigationService.navigatorKey.currentContext;
+      if (navCtx != null && navCtx.mounted && acceptedMatch != null) {
+        Navigator.pushNamed(
+          navCtx,
+          AppRoutes.activeMatch,
+          arguments: {'matchId': acceptedMatch.id},
+        );
+      }
     }
-
     _showing = false;
     _drain();
+  }
+
+  bool _shouldDialogClose(int requestId) {
+    final incoming = gameState.incomingRequests;
+    final match = incoming.where((r) => r.id == requestId).toList();
+    if (match.isEmpty) return true;
+    if (!match.first.isPending) return true;
+    return false;
   }
 
   Future<bool> _respond(MatchRequest req, {required bool accept}) async {
     try {
       if (accept) {
-        await MatchService.accept(req.id);
+        final match = await MatchService.accept(req.id);
+        _lastAcceptedMatch = match;
       } else {
         await MatchService.decline(req.id);
       }
@@ -97,18 +126,27 @@ class MatchRequestProvider extends ChangeNotifier {
         await gameState.sync();
         return accept;
       }
-      return false;
+      toast(e.toString());
+      return true;
     }
   }
 
   Future<MatchRequest?> challenge(int opponentId) async {
     try {
       final req = await MatchService.challenge(opponentId);
-      await gameState.sync();
       return req;
     } catch (e) {
       rethrow;
     }
+  }
+
+  Future<void> cancelOutgoing(int requestId) async {
+    try {
+      await MatchService.cancel(requestId);
+    } catch (e) {
+      toast(e.toString());
+    }
+    await gameState.sync();
   }
 
   @override

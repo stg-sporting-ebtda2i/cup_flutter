@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
-import 'package:piehme_cup_flutter/navigation/active_match_observer.dart';
 import 'package:piehme_cup_flutter/providers/attendance_provider.dart';
 import 'package:piehme_cup_flutter/providers/buttons_visibility_provider.dart';
 import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
@@ -39,6 +38,7 @@ void main() {
           create: (_) => GameStateProvider()..startAutoSync(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (ctx) =>
               MatchRequestProvider(gameState: ctx.read<GameStateProvider>()),
         ),
@@ -75,8 +75,6 @@ void main() {
     ..userInteractions = false;
 }
 
-final activeMatchObserver = ActiveMatchObserver();
-
 class PiehmeCup extends StatefulWidget {
   const PiehmeCup({super.key});
 
@@ -85,21 +83,6 @@ class PiehmeCup extends StatefulWidget {
 }
 
 class _PiehmeCupState extends State<PiehmeCup> {
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Give the navigator + providers a moment to be ready, then resume.
-      // `_maybeResumeActiveMatch` is public-ish — expose it.
-      final ctx = NavigationService.navigatorKey.currentContext;
-      if (ctx != null && ctx.mounted) {
-        final provider = ctx.read<MatchRequestProvider>();
-        provider.resumeActiveMatchIfAny();
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -111,7 +94,6 @@ class _PiehmeCupState extends State<PiehmeCup> {
       navigatorKey: NavigationService.navigatorKey,
       initialRoute: AppRoutes.splash,
       onGenerateRoute: RouteGenerator.generateRoute,
-      navigatorObservers: [activeMatchObserver],
 
       // Light theme
       theme: AppTheme.rtblTheme,
