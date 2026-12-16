@@ -167,7 +167,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   return Transform.translate(
                     offset: Offset(0, 50 * (1 - _animation.value)),
                     child: Opacity(
-                      opacity: _animation.value,
+                      opacity: _animation.value.clamp(0.0, 1.0),
                       child: Transform.scale(
                         scale: 0.9 + (0.1 * _animation.value),
                         child: ClipRRect(

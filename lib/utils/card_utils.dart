@@ -38,8 +38,8 @@ class CardsUtils {
                   user: provider.user,
                   onClick: clickable
                       ? () {
-                          Navigator.pushNamed(context, AppRoutes.userCard);
-                        }
+                    Navigator.pushNamed(context, AppRoutes.userCard);
+                  }
                       : () {},
                 ),
               ),
@@ -66,21 +66,20 @@ class CardsUtils {
           height: cardHeight,
           onClick: clickable
               ? () =>
-                    ActionUtils(
-                      context: context,
-                      delay: 0,
-                      action: () async {
-                        await PlayersService.sellPlayer(player.id);
-                        toast("${player.name} has been sold");
-                      },
-                      // callback: DataUtils.playersStoreCallback(context),
-                      callback: () async {
-                        await context.read<LineupProvider>().loadLineup(-1);
-                      },
-                    ).confirmAction(
-                      text: "Are you sure you want to sell ${player.name}?",
-                      confirmBtn: "Sell",
-                    )
+              ActionUtils(
+                context: context,
+                delay: 0,
+                action: () async {
+                  await PlayersService.sellPlayer(player.id);
+                  toast("${player.name} has been sold");
+                },
+                callback: () async {
+                  await context.read<LineupProvider>().loadLineup(-1);
+                },
+              ).confirmAction(
+                text: "Are you sure you want to sell ${player.name}?",
+                confirmBtn: "Sell",
+              )
               : () {},
         );
       } else {
@@ -88,16 +87,16 @@ class CardsUtils {
           height: cardHeight,
           onClick: clickable
               ? () {
-                  PlayersStoreProvider provider = context
-                      .read<PlayersStoreProvider>();
-                  provider.loadStore(position);
-                  if (!context.mounted) return;
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.playersStore,
-                    arguments: {'position': position},
-                  );
-                }
+            PlayersStoreProvider provider = context
+                .read<PlayersStoreProvider>();
+            provider.loadStore(position);
+            if (!context.mounted) return;
+            Navigator.pushNamed(
+              context,
+              AppRoutes.playersStore,
+              arguments: {'position': position},
+            );
+          }
               : () {},
         );
       }
