@@ -9,6 +9,7 @@ import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/routes/app_routes.dart';
 import 'package:piehme_cup_flutter/services/match_service.dart';
 import 'package:piehme_cup_flutter/services/navigation_service.dart';
+import 'package:piehme_cup_flutter/navigation/route_tracker.dart';
 
 class MatchRequestProvider extends ChangeNotifier {
   final GameStateProvider gameState;
@@ -24,9 +25,12 @@ class MatchRequestProvider extends ChangeNotifier {
   Match? _lastAcceptedMatch;
 
   static const _blockedRoutes = {
-    '/home/activeMatch',
-    '/home/quiz',
-    '/home/waiting_for_match',
+    AppRoutes.splash,
+    AppRoutes.login,
+    AppRoutes.register,
+    AppRoutes.activeMatch,
+    AppRoutes.quiz,
+    AppRoutes.waitingForMatch,
   };
 
   void _onGameStateChanged() {
@@ -56,8 +60,8 @@ class MatchRequestProvider extends ChangeNotifier {
       return;
     }
 
-    // Skip on blocked screens
-    final routeName = ModalRoute.of(ctx)?.settings.name;
+    // Skip on blocked screens — route tracked via NavigatorObserver
+    final routeName = RouteTracker.instance.currentRouteName;
     if (routeName != null && _blockedRoutes.contains(routeName)) {
       debugPrint('[req] route $routeName blocked — requeueing id=${req.id}');
       _queue.insert(0, req);

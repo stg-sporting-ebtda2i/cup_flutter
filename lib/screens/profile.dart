@@ -42,7 +42,7 @@ class _MoreOptionsPageState extends State<MoreOptionsPage> {
         text: 'Are you sure that you want to logout?',
         positiveBtnText: 'Logout',
         positiveBtnAction: () {
-          context.read<GameStateProvider>().dispose();
+          context.read<GameStateProvider>().stopAutoSync();
           AuthService.logout();
           Navigator.pop(context);
           Navigator.pushReplacementNamed(context, AppRoutes.login);

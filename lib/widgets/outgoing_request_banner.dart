@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/models/match_request.dart';
 import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
-import 'package:piehme_cup_flutter/screens/waiting_for_opponent_screen.dart';
 import 'package:piehme_cup_flutter/themes/states_colors_extension.dart';
 import 'package:piehme_cup_flutter/utils/string_utils.dart';
 import 'package:provider/provider.dart';
+import 'package:piehme_cup_flutter/routes/app_routes.dart';
 
 class OutgoingRequestBanner extends StatefulWidget {
   final MatchRequest request;
@@ -82,12 +82,10 @@ class _OutgoingRequestBannerState extends State<OutgoingRequestBanner> {
               const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: () {
-                  Navigator.push(
+                  Navigator.pushNamed(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          WaitingForOpponentScreen(request: widget.request),
-                    ),
+                    AppRoutes.waitingForMatch,
+                    arguments: {'request': widget.request},
                   );
                 },
                 style: ElevatedButton.styleFrom(

@@ -18,6 +18,7 @@ class GameStateProvider extends ChangeNotifier {
 
   bool _loaded = false;
   Timer? _timer;
+  bool _polling = false;
 
   // ---- Getters ----
   int get coins => _coins;
@@ -34,12 +35,15 @@ class GameStateProvider extends ChangeNotifier {
 
   /// Call this from main.dart to start the 15s polling loop.
   void startAutoSync({Duration interval = const Duration(seconds: 15)}) {
+    if (_polling) return;
+    _polling = true;
     _timer?.cancel();
-    sync(); // do an immediate sync
+    sync();
     _timer = Timer.periodic(interval, (_) => sync());
   }
 
   void stopAutoSync() {
+    _polling = false;
     _timer?.cancel();
     _timer = null;
   }
@@ -80,7 +84,14 @@ class GameStateProvider extends ChangeNotifier {
     } catch (e) {
       // If sync fails (e.g. offline), we keep the last known state.
       // We don't notifyListeners() here so the UI doesn't flicker.
-      print('GameState sync failed: $e');
+      final msg = e.toString();
+      print('GameState sync failed: $msg');
+      if (msg.contains('Token is not valid') ||
+          msg.contains('Session expired') ||
+          msg.contains('401') ||
+          msg.contains('403')) {
+        stopAutoSync();
+      }
     }
   }
 }

@@ -3,6 +3,7 @@ import 'package:piehme_cup_flutter/dialogs/message.dart';
 import 'package:piehme_cup_flutter/models/user.dart';
 import 'package:piehme_cup_flutter/providers/attendance_provider.dart';
 import 'package:piehme_cup_flutter/providers/buttons_visibility_provider.dart';
+import 'package:piehme_cup_flutter/providers/game_state_provider.dart';   // NEW
 import 'package:piehme_cup_flutter/providers/icons_store_provider.dart';
 import 'package:piehme_cup_flutter/providers/icons_text_color_provider.dart';
 import 'package:piehme_cup_flutter/providers/leaderboard_provider.dart';
@@ -19,6 +20,7 @@ class DataUtils {
   static Future<void> initApp(BuildContext context, String page) async {
     final attendanceProvider = context.read<AttendanceProvider>();
     final buttonsVisibilityProvider = context.read<ButtonsVisibilityProvider>();
+    final gameStateProvider = context.read<GameStateProvider>();          // NEW
     final iconsStoreProvider = context.read<IconsStoreProvider>();
     final leaderboardProvider = context.read<LeaderboardProvider>();
     final lineupProvider = context.read<LineupProvider>();
@@ -56,6 +58,11 @@ class DataUtils {
         if (user.iconKey != null) checkedKeys.add(user.iconKey!);
       }
 
+      // Session is valid — start the sync polling loop.
+      // Idempotent: safe to call on both splash (already logged in)
+      // and post-login (fresh auth).
+      gameStateProvider.startAutoSync();
+
       if (context.mounted) {
         Navigator.pushReplacementNamed(context, page);
       }
@@ -63,6 +70,11 @@ class DataUtils {
     } catch (e) {
       print("ASD -> $e");
       toast(e.toString());
+
+      // Session is invalid or setup failed — stop polling so we don't
+      // hammer the API with 401s while the user is on /login.
+      gameStateProvider.stopAutoSync();
+
       if (context.mounted) {
         Navigator.pushReplacementNamed(context, AppRoutes.login);
       }

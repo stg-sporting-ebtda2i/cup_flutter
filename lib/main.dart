@@ -21,6 +21,7 @@ import 'package:piehme_cup_flutter/themes/theme_switcher.dart';
 import 'package:piehme_cup_flutter/themes/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
+import 'package:piehme_cup_flutter/navigation/route_tracker.dart';
 
 void main() {
   // SystemChrome.setSystemUIOverlayStyle(
@@ -34,9 +35,7 @@ void main() {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => GameStateProvider()..startAutoSync(),
-        ),
+        ChangeNotifierProvider(create: (_) => GameStateProvider()),
         ChangeNotifierProvider(
           lazy: false,
           create: (ctx) =>
@@ -92,6 +91,7 @@ class _PiehmeCupState extends State<PiehmeCup> {
     return MaterialApp(
       debugShowCheckedModeBanner: true,
       navigatorKey: NavigationService.navigatorKey,
+      navigatorObservers: [RouteTracker.instance],
       initialRoute: AppRoutes.splash,
       onGenerateRoute: RouteGenerator.generateRoute,
 
