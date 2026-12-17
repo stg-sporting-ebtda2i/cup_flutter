@@ -22,8 +22,9 @@ import 'package:piehme_cup_flutter/themes/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:piehme_cup_flutter/navigation/route_tracker.dart';
+import 'package:piehme_cup_flutter/services/match_sound_service.dart';
 
-void main() {
+void main() async {
   // SystemChrome.setSystemUIOverlayStyle(
   //   const SystemUiOverlayStyle(
   //     statusBarColor: Colors.black,
@@ -32,6 +33,10 @@ void main() {
   //     statusBarIconBrightness: Brightness.light,
   //   ),
   // );
+
+  WidgetsFlutterBinding.ensureInitialized();
+  await MatchSoundService.instance.init();
+
   runApp(
     MultiProvider(
       providers: [

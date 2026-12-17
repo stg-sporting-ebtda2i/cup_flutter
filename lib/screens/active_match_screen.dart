@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/models/match_event.dart';
 import 'package:piehme_cup_flutter/models/match.dart';
@@ -19,6 +20,7 @@ import 'package:piehme_cup_flutter/widgets/phase_transition_overlay.dart';
 import 'package:piehme_cup_flutter/widgets/user_card.dart';
 import 'package:piehme_cup_flutter/widgets/var_review_overlay.dart';
 import 'package:provider/provider.dart';
+import 'package:piehme_cup_flutter/services/match_sound_service.dart';
 
 class ActiveMatchScreen extends StatefulWidget {
   final int matchId;
@@ -45,18 +47,21 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   Color _homeColor = Colors.greenAccent;
   Color _awayColor = Colors.amber;
 
+  // Debug event injection counter
+  int _debugSeq = 1000;
+
   @override
   void initState() {
     super.initState();
     _ticker =
-        AnimationController(
-            vsync: this,
-            duration: const Duration(milliseconds: 500),
-          )
-          ..repeat()
-          ..addListener(() {
-            if (mounted && _match != null) setState(() {});
-          });
+    AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    )
+      ..repeat()
+      ..addListener(() {
+        if (mounted && _match != null) setState(() {});
+      });
     _loadMatch();
   }
 
@@ -132,10 +137,10 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   }
 
   ({int p1, int p2}) _currentScore(
-    Match m,
-    List<MatchEvent> visible, {
-    required bool finished,
-  }) {
+      Match m,
+      List<MatchEvent> visible, {
+        required bool finished,
+      }) {
     if (finished && m.player1Score != null && m.player2Score != null) {
       return (p1: m.player1Score!, p2: m.player2Score!);
     }
@@ -182,8 +187,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
 
     for (final e in newEvents) {
       final resolved = _resolveEvent(m, e);
-      final scorerName =
-      resolved.actor?.name != null
+      final scorerName = resolved.actor?.name != null
           ? StringUtils.capitalizeWords(resolved.actor!.name)
           : '';
 
@@ -192,6 +196,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
         switch (e.eventType) {
           case 'GOAL':
           case 'PENALTY_SCORED':
+            MatchSoundService.instance.playGoal();
             GoalCelebrationOverlay.show(
               context,
               scorer: scorerName.isEmpty ? 'Unknown' : scorerName,
@@ -200,6 +205,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             );
             break;
           case 'OWN_GOAL':
+            MatchSoundService.instance.playGoal();
             GoalCelebrationOverlay.show(
               context,
               scorer: 'Own Goal',
@@ -210,6 +216,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
           case 'YELLOW_CARD':
           case 'SECOND_YELLOW_CARD':
           case 'RED_CARD':
+            MatchSoundService.instance.playCard();
             CardCelebrationOverlay.show(
               context,
               playerName: scorerName,
@@ -217,6 +224,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             );
             break;
           case 'VAR_REVIEW':
+            MatchSoundService.instance.playVar();
             VarReviewOverlay.show(
               context,
               playerName: scorerName,
@@ -224,6 +232,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             );
             break;
           case 'VAR_GOAL_AWARDED':
+            MatchSoundService.instance.playVar();
             VarReviewOverlay.show(
               context,
               playerName: scorerName,
@@ -231,6 +240,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             );
             break;
           case 'VAR_GOAL_DISALLOWED':
+            MatchSoundService.instance.playVar();
             VarReviewOverlay.show(
               context,
               playerName: scorerName,
@@ -238,6 +248,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             );
             break;
           case 'VAR_PENALTY_AWARDED':
+            MatchSoundService.instance.playVar();
             VarReviewOverlay.show(
               context,
               playerName: scorerName,
@@ -245,6 +256,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             );
             break;
           case 'VAR_PENALTY_CANCELLED':
+            MatchSoundService.instance.playVar();
             VarReviewOverlay.show(
               context,
               playerName: scorerName,
@@ -252,6 +264,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             );
             break;
           case 'VAR_CARD_UPGRADED':
+            MatchSoundService.instance.playVar();
             VarReviewOverlay.show(
               context,
               playerName: scorerName,
@@ -259,10 +272,20 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             );
             break;
           case 'KICK_OFF':
+            MatchSoundService.instance.playKickoff();
+            PhaseTransitionOverlay.show(context, phase: 'KICK_OFF');
+            break;
           case 'HALF_TIME':
+            MatchSoundService.instance.playHalftime();
+            PhaseTransitionOverlay.show(context, phase: 'HALF_TIME');
+            break;
           case 'SECOND_HALF_START':
+            MatchSoundService.instance.playKickoff();
+            PhaseTransitionOverlay.show(context, phase: 'SECOND_HALF_START');
+            break;
           case 'FULL_TIME':
-            PhaseTransitionOverlay.show(context, phase: e.eventType);
+            MatchSoundService.instance.playFullTime();
+            PhaseTransitionOverlay.show(context, phase: 'FULL_TIME');
             break;
           default:
           // No overlay for shots/saves/blocks/etc — just the card
@@ -270,6 +293,85 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
         }
       });
     }
+  }
+
+  // ---- Debug event injection ----
+
+  static const _debugEventTypes = [
+    'GOAL',
+    'PENALTY_SCORED',
+    'OWN_GOAL',
+    'YELLOW_CARD',
+    'SECOND_YELLOW_CARD',
+    'RED_CARD',
+    'VAR_REVIEW',
+    'VAR_GOAL_AWARDED',
+    'VAR_GOAL_DISALLOWED',
+    'VAR_PENALTY_AWARDED',
+    'VAR_PENALTY_CANCELLED',
+    'VAR_CARD_UPGRADED',
+    'KICK_OFF',
+    'HALF_TIME',
+    'SECOND_HALF_START',
+    'FULL_TIME',
+    'SAVE',
+    'SHOT_BLOCKED',
+    'SHOT_OFF_TARGET',
+    'WOODWORK_HIT',
+  ];
+
+  void _injectDebugEvent() {
+    final m = _match;
+    if (m == null) return;
+
+    final type = _debugEventTypes[_debugSeq % _debugEventTypes.length];
+    final seq = _debugSeq++;
+
+    final homePlayer = m.player1Squad.players.isNotEmpty
+        ? m.player1Squad.players.first
+        : null;
+    final playerId = homePlayer?.playerId ?? -m.player1Id;
+
+    final now = context.read<GameStateProvider>().serverNow;
+    final minute = _gameMinute(m, now).toInt();
+
+    final newEvent = MatchEvent(
+      id: 900000 + seq,
+      eventMinute: minute,
+      sequence: seq,
+      eventType: type,
+      userId: m.player1Id,
+      playerId: playerId,
+      eventData: type == 'GOAL' || type == 'PENALTY_SCORED'
+          ? {
+        'score': {
+          'p1': (m.player1Score ?? 0) + 1,
+          'p2': m.player2Score ?? 0,
+        },
+      }
+          : const {},
+    );
+
+    setState(() {
+      _match = Match(
+        id: m.id,
+        player1: m.player1,
+        player2: m.player2,
+        player1Id: m.player1Id,
+        player2Id: m.player2Id,
+        status: m.status,
+        player1Score: m.player1Score,
+        player2Score: m.player2Score,
+        createdAt: m.createdAt,
+        startsAt: m.startsAt,
+        durationSeconds: m.durationSeconds,
+        events: [...m.events, newEvent],
+        player1Squad: m.player1Squad,
+        player2Squad: m.player2Squad,
+      );
+    });
+
+    print('[debug] injected $type (id=${newEvent.id}, seq=$seq)');
   }
 
   // ---- Build ----
@@ -316,6 +418,15 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
           ),
           child: SafeArea(child: _buildBody(m, mainColor, serverNow)),
         ),
+        floatingActionButton: kDebugMode
+            ? FloatingActionButton(
+          mini: true,
+          backgroundColor: Colors.purple,
+          onPressed: _injectDebugEvent,
+          tooltip: 'Inject debug event',
+          child: const Icon(Icons.bug_report, color: Colors.white),
+        )
+            : null,
       ),
     );
   }
@@ -393,11 +504,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   // ---- Header with two manager cards ----
 
   Widget _buildScoreHeader(
-    Match m,
-    Color mainColor,
-    ({int p1, int p2}) score,
-    bool beforeKickoff,
-  ) {
+      Match m,
+      Color mainColor,
+      ({int p1, int p2}) score,
+      bool beforeKickoff,
+      ) {
     final screenWidth = MediaQuery.of(context).size.width;
     final cardWidth = ((screenWidth - 140) / 2).clamp(100.0, 120.0);
 
@@ -444,11 +555,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                   shadows: beforeKickoff
                       ? null
                       : [
-                          Shadow(
-                            color: mainColor.withAlpha(150),
-                            blurRadius: 12,
-                          ),
-                        ],
+                    Shadow(
+                      color: mainColor.withAlpha(150),
+                      blurRadius: 12,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -762,5 +873,4 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
       ),
     );
   }
-
 }
