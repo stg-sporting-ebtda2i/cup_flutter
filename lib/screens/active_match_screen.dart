@@ -818,7 +818,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       decoration: BoxDecoration(
-        color: Colors.grey.withAlpha(20), // Semi-opaque dark footer
+        color: Colors.grey.withAlpha(35), // Semi-opaque dark footer
         border: Border(
           top: BorderSide(
             color: Colors.white.withAlpha(20), // Subtle divider
