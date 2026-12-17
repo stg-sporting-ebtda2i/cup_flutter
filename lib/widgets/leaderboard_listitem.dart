@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/dialogs/message.dart';
 import 'package:piehme_cup_flutter/models/user.dart';
+import 'package:piehme_cup_flutter/providers/buttons_visibility_provider.dart';
 import 'package:piehme_cup_flutter/providers/match_request_provider.dart';
 import 'package:piehme_cup_flutter/providers/other_lineup_provider.dart';
 import 'package:piehme_cup_flutter/routes/app_routes.dart';
@@ -140,12 +141,12 @@ class _LeaderboardListItemState extends State<LeaderboardListItem> {
               shape: BoxShape.circle,
               boxShadow: widget.user.isActive
                   ? [
-                BoxShadow(
-                  color: Colors.greenAccent.withAlpha(180),
-                  blurRadius: 6,
-                  spreadRadius: 1,
-                ),
-              ]
+                      BoxShadow(
+                        color: Colors.greenAccent.withAlpha(180),
+                        blurRadius: 6,
+                        spreadRadius: 1,
+                      ),
+                    ]
                   : null,
               border: Border.all(color: Colors.black54, width: 1.5),
             ),
@@ -265,7 +266,10 @@ class _LeaderboardListItemState extends State<LeaderboardListItem> {
   }
 
   Widget _buildActionButtons(BuildContext context) {
-    final canChallenge = !widget.current && widget.user.isActive;
+    final canChallenge =
+        context.watch<ButtonsVisibilityProvider>().isVisible('Matchmaking') &&
+        !widget.current &&
+        widget.user.isActive;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -285,20 +289,20 @@ class _LeaderboardListItemState extends State<LeaderboardListItem> {
           ActionIconButton(
             icon: _challenging
                 ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.redAccent,
-              ),
-            )
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.redAccent,
+                    ),
+                  )
                 : Icon(
-              Icons.sports_soccer_rounded,
-              color: canChallenge
-                  ? Colors.redAccent
-                  : Colors.grey.shade600,
-              size: 18,
-            ),
+                    Icons.sports_soccer_rounded,
+                    color: canChallenge
+                        ? Colors.redAccent
+                        : Colors.grey.shade600,
+                    size: 18,
+                  ),
             color: canChallenge ? Colors.redAccent : Colors.grey.shade600,
             onPressed: (canChallenge && !_challenging)
                 ? () => _challenge(context)
@@ -306,8 +310,10 @@ class _LeaderboardListItemState extends State<LeaderboardListItem> {
             tooltip: _challenging
                 ? 'Sending…'
                 : (widget.current
-                ? 'This is you'
-                : (widget.user.isActive ? 'Challenge' : 'User is offline')),
+                      ? 'This is you'
+                      : (widget.user.isActive
+                            ? 'Challenge'
+                            : 'User is offline')),
           ),
       ],
     );
