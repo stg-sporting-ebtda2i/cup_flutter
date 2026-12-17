@@ -111,7 +111,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         m.status.toUpperCase() != 'COMPLETED')
         .toList();
     final liveRequests = gameState.outgoingRequests
-        .where((r) => r.isPending)
+        .where((r) => r.isPendingAt(gameState.serverNow))
         .toList();
 
     return Scaffold(

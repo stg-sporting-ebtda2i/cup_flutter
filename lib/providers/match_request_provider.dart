@@ -38,7 +38,7 @@ class MatchRequestProvider extends ChangeNotifier {
     _shown.removeWhere((id) => !currentIncomingIds.contains(id));
 
     for (final req in gameState.incomingRequests) {
-      if (!req.isPending) continue;
+      if (!req.isPendingAt(gameState.serverNow)) continue;
       if (req.id == _currentlyShowingId) continue;
       if (_shown.contains(req.id)) continue;
       if (_queue.any((r) => r.id == req.id)) continue;
@@ -69,7 +69,7 @@ class MatchRequestProvider extends ChangeNotifier {
       return;
     }
 
-    if (!req.isPending) {
+    if (!req.isPendingAt(gameState.serverNow)) {
       _showing = false;
       _drain();
       return;
@@ -112,7 +112,7 @@ class MatchRequestProvider extends ChangeNotifier {
     final incoming = gameState.incomingRequests;
     final match = incoming.where((r) => r.id == requestId).toList();
     if (match.isEmpty) return true;
-    if (!match.first.isPending) return true;
+    if (!match.first.isPendingAt(gameState.serverNow)) return true;
     return false;
   }
 

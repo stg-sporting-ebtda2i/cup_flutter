@@ -25,10 +25,10 @@ class MatchRequest {
 
   static const String noLongerPendingMessage = 'Match request is no longer pending';
 
-  bool get isPending {
+  bool isPendingAt(DateTime now) {
     final s = status.toUpperCase();
     if (s != 'PENDING') return false;
-    if (!expiresAt.isAfter(DateTime.now())) return false;
+    if (!expiresAt.isAfter(now)) return false;
     if (match != null && match!.isFinished) return false;
     return true;
   }
