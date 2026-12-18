@@ -18,7 +18,8 @@ class Lineup extends StatefulWidget {
   State<Lineup> createState() => _LineupState();
 }
 
-class _LineupState extends State<Lineup> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _LineupState extends State<Lineup>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late double _cardHeight;
   late bool _storeOpened = false;
   late AnimationController _animationController;
@@ -32,13 +33,11 @@ class _LineupState extends State<Lineup> with SingleTickerProviderStateMixin, Wi
     _storeOpened = context.read<ButtonsVisibilityProvider>().isVisible('Store');
     widget.provider.resetAddedCards();
 
-    // Big animation controller
     _animationController = AnimationController(
       duration: Duration(milliseconds: 2000),
       vsync: this,
     );
 
-    // Scale animations
     _cardAnimations = List.generate(11, (index) {
       return Tween<double>(begin: 0.0, end: 1.0).animate(
         CurvedAnimation(
@@ -52,28 +51,21 @@ class _LineupState extends State<Lineup> with SingleTickerProviderStateMixin, Wi
       );
     });
 
-    // Position animations - cards fly in from different directions
     _cardPositions = List.generate(11, (index) {
       Offset startOffset;
-
-      // Assign different starting positions based on card position
       if (index == 0) {
-        startOffset = Offset(-2.0, 0.0); // LW from left
+        startOffset = Offset(-2.0, 0.0);
       } else if (index == 2) {
         startOffset = Offset(2.0, 0.0);
-      } // RW from right
-      else if (index == 1) {
+      } else if (index == 1) {
         startOffset = Offset(0.0, -2.0);
-      } // ST from top
-      else if (index >= 3 && index <= 5) {
+      } else if (index >= 3 && index <= 5) {
         startOffset = Offset(0.0, -1.5);
-      } // Midfield from top
-      else if (index >= 6 && index <= 9) {
+      } else if (index >= 6 && index <= 9) {
         startOffset = Offset(0.0, 1.5);
-      } // Defense from bottom
-      else {
+      } else {
         startOffset = Offset(0.0, 2.0);
-      } // GK from bottom
+      }
 
       return Tween<Offset>(
         begin: startOffset,
@@ -103,10 +95,7 @@ class _LineupState extends State<Lineup> with SingleTickerProviderStateMixin, Wi
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-
-    // if (state == AppLifecycleState.resumed) {
-      widget.provider.resetAddedCards();
-    // }
+    widget.provider.resetAddedCards();
   }
 
   @override
@@ -159,14 +148,20 @@ class _LineupState extends State<Lineup> with SingleTickerProviderStateMixin, Wi
           ),
         ),
         // Center Row (LB, LCB, RCB, RB)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _buildAnimatedCard('LB', 6),
-            _buildAnimatedCard('CB', 7),
-            _buildAnimatedCard('CB', 8),
-            _buildAnimatedCard('RB', 9),
-          ],
+        // FIX: wrap in SizedBox(height: _cardHeight) so the Row has a
+        // bounded cross-axis and doesn't overflow. Was previously
+        // unwrapped and produced RenderFlex overflow by 99832px.
+        SizedBox(
+          height: _cardHeight,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildAnimatedCard('LB', 6),
+              _buildAnimatedCard('CB', 7),
+              _buildAnimatedCard('CB', 8),
+              _buildAnimatedCard('RB', 9),
+            ],
+          ),
         ),
         // Goalkeeper (GK)
         _buildAnimatedCard('GK', 10),
@@ -179,16 +174,20 @@ class _LineupState extends State<Lineup> with SingleTickerProviderStateMixin, Wi
       animation: Listenable.merge(
           [_cardAnimations[animationIndex], _cardPositions[animationIndex]]),
       builder: (context, child) {
+        final scale = _cardAnimations[animationIndex].value;
         return Transform(
           transform: Matrix4.identity()
-            ..translate(
-              _cardPositions[animationIndex].value.dx *
-                  100, // Convert offset to pixels
+            ..translateByDouble(
+              _cardPositions[animationIndex].value.dx * 100,
               _cardPositions[animationIndex].value.dy * 50,
+              0,
+              1
             )
-            ..scale(_cardAnimations[animationIndex].value),
+            ..scaleByDouble(scale, scale, 1.0, 1.0),
           child: Opacity(
-            opacity: _cardAnimations[animationIndex].value,
+            // FIX: ElasticOutCurve overshoots 1.0 — clamp so Opacity's
+            // assertion (0.0 ≤ opacity ≤ 1.0) doesn't fire every frame.
+            opacity: scale.clamp(0.0, 1.0),
             child: child,
           ),
         );

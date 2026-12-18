@@ -1,4 +1,3 @@
-
 import 'package:piehme_cup_flutter/utils/string_utils.dart';
 
 class User {
@@ -12,6 +11,7 @@ class User {
   final String? iconKey;
   final String position;
   final int chemistry;
+  final bool isActive;
 
   User({
     required this.id,
@@ -24,20 +24,22 @@ class User {
     required this.iconKey,
     required this.position,
     required this.chemistry,
+    this.isActive = false,
   });
 
   factory User.empty() {
     return User(
-        id: -1,
-        name: '',
-        cardRating: 0,
-        imageUrl: null,
-        imageKey: null,
-        lineupRating: 0,
-        iconUrl: '',
-        iconKey: '',
-        position: '',
-        chemistry: 0
+      id: -1,
+      name: '',
+      cardRating: 0,
+      imageUrl: null,
+      imageKey: null,
+      lineupRating: 0,
+      iconUrl: '',
+      iconKey: '',
+      position: '',
+      chemistry: 0,
+      isActive: false,
     );
   }
 
@@ -45,7 +47,7 @@ class User {
     String name = json['name'].split("@").first;
 
     var names = name.split("_");
-    if(names.length > 1) {
+    if (names.length > 1) {
       name = names.reversed
           .take(names.length - 1)
           .toList()
@@ -64,7 +66,7 @@ class User {
       iconKey: json['iconKey'],
       position: json['position'],
       chemistry: json['chemistry'] ?? 0,
+      isActive: json['isActive'] ?? false,
     );
   }
-
 }

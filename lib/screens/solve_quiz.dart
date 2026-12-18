@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:piehme_cup_flutter/dialogs/message.dart';
 import 'package:piehme_cup_flutter/models/quiz.dart';
-import 'package:piehme_cup_flutter/providers/header_provider.dart';
+import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:piehme_cup_flutter/providers/quizzes_provider.dart';
 import 'package:piehme_cup_flutter/themes/gradients_extension.dart';
 import 'package:piehme_cup_flutter/themes/main_colors_extension.dart';
@@ -51,11 +51,11 @@ class _QuizPageState extends State<QuizPage> {
     }
   }
 
-  void _submitQuiz(QuizzesProvider provider, HeaderProvider header) async {
+  void _submitQuiz(QuizzesProvider provider, GameStateProvider state) async {
     try {
       await provider.submitQuiz(widget.quizSlug, answers);
       if (mounted) {
-        header.refreshCoins();
+        state.sync();
         Navigator.of(context).pop();
       }
     } catch (error) {
@@ -76,8 +76,8 @@ class _QuizPageState extends State<QuizPage> {
     final textColor = Theme.of(
       context,
     ).extension<StatesColorsExtension>()!.textColor;
-    return Consumer2<QuizzesProvider, HeaderProvider>(
-      builder: (context, provider, header, child) {
+    return Consumer2<QuizzesProvider, GameStateProvider>(
+      builder: (context, provider, state, child) {
         Quiz quiz = provider.currentQuiz;
 
         if (provider.isLoadingQuiz) {
@@ -87,14 +87,14 @@ class _QuizPageState extends State<QuizPage> {
         if (!provider.isLoadingQuiz && quiz.questions.isEmpty) {
           return _buildErrorState(topGradient, textColor, background);
         }
-        return _buildQuestionsState(provider, header, topGradient, background);
+        return _buildQuestionsState(provider, state, topGradient, background);
       },
     );
   }
 
   Widget _buildQuestionsState(
     QuizzesProvider provider,
-    HeaderProvider header,
+    GameStateProvider state,
     Color topGradient,
     List<Color> background,
   ) {
@@ -225,7 +225,7 @@ class _QuizPageState extends State<QuizPage> {
                                 : 'Submit Quiz',
                             onPressed: provider.isSubmitting
                                 ? () {}
-                                : () => _submitQuiz(provider, header),
+                                : () => _submitQuiz(provider, state),
                             isLoading: provider.isSubmitting,
                           ),
                         ],

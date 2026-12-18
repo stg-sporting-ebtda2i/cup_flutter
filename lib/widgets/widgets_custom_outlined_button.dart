@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 class CustomOutlinedButton extends StatelessWidget {
 
   final String text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Color borderColor;
 
   const CustomOutlinedButton({

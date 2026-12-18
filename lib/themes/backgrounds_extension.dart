@@ -8,6 +8,7 @@ class BackgroundsExtension extends ThemeExtension<BackgroundsExtension> {
   final String serverDownBackground;
   final String splashBackground;
   final String userCardBackground;
+  final String liveMatchBackground;
 
   const BackgroundsExtension(
       {required this.formBackground,
@@ -16,7 +17,9 @@ class BackgroundsExtension extends ThemeExtension<BackgroundsExtension> {
       required this.lineupBackground,
       required this.serverDownBackground,
       required this.splashBackground,
-      required this.userCardBackground});
+      required this.userCardBackground,
+      required this.liveMatchBackground,
+      });
 
   @override
   ThemeExtension<BackgroundsExtension> copyWith(
@@ -26,7 +29,9 @@ class BackgroundsExtension extends ThemeExtension<BackgroundsExtension> {
       String? lineupBackground,
       String? serverDownBackground,
       String? splashBackground,
-      String? userCardBackground}) {
+      String? userCardBackground,
+      String? liveMatchBackground,
+      }) {
     return BackgroundsExtension(
       formBackground: formBackground ?? this.formBackground,
       profileBackground: profileBackground ?? this.profileBackground,
@@ -36,6 +41,7 @@ class BackgroundsExtension extends ThemeExtension<BackgroundsExtension> {
       serverDownBackground: serverDownBackground ?? this.serverDownBackground,
       splashBackground: splashBackground ?? this.splashBackground,
       userCardBackground: userCardBackground ?? this.userCardBackground,
+      liveMatchBackground: liveMatchBackground ?? this.liveMatchBackground,
     );
   }
 

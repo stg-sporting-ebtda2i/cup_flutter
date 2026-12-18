@@ -5,6 +5,10 @@ class StringUtils {
       return input;
     }
 
+    if (input.contains('@')) {
+      input = input.substring(0, input.indexOf('@'));
+    }
+
     return input.split('.').map((sentence) {
       if (sentence.isEmpty) {
         return sentence;

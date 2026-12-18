@@ -3,9 +3,8 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:piehme_cup_flutter/dialogs/alert_dialog.dart';
 import 'package:piehme_cup_flutter/dialogs/loading_dialog.dart';
 import 'package:piehme_cup_flutter/dialogs/message.dart';
+import 'package:piehme_cup_flutter/providers/game_state_provider.dart';
 import 'package:provider/provider.dart';
-
-import '../providers/header_provider.dart';
 
 class ActionUtils {
   final BuildContext context;
@@ -44,7 +43,7 @@ class ActionUtils {
     } finally {
       Future.delayed(Duration(seconds: delay), () async {
         if (context.mounted) {
-          context.read<HeaderProvider>().refreshCoins();
+          context.read<GameStateProvider>().sync();
           await callback();
         }
         Navigator.pop(context);
