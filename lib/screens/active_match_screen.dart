@@ -33,8 +33,6 @@ class ActiveMatchScreen extends StatefulWidget {
 
 class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     with SingleTickerProviderStateMixin {
-  static const int _maxGameMinute = 90;
-
   late AnimationController _ticker;
 
   Match? _match;
@@ -54,14 +52,14 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   void initState() {
     super.initState();
     _ticker =
-    AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    )
-      ..repeat()
-      ..addListener(() {
-        if (mounted && _match != null) setState(() {});
-      });
+        AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 500),
+          )
+          ..repeat()
+          ..addListener(() {
+            if (mounted && _match != null) setState(() {});
+          });
     _loadMatch();
   }
 
@@ -119,8 +117,9 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     final elapsed = _realElapsedSeconds(m, serverNow);
     if (elapsed <= 0) return 0;
     final duration = m.effectiveDurationSeconds;
-    if (elapsed >= duration) return _maxGameMinute.toDouble();
-    return (elapsed / duration) * _maxGameMinute;
+    final maxMinute = m.effectiveMaxGameMinute;
+    if (elapsed >= duration) return maxMinute.toDouble();
+    return (elapsed / duration) * maxMinute;
   }
 
   bool _isBeforeKickoff(Match m, DateTime serverNow) =>
@@ -137,10 +136,10 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   }
 
   ({int p1, int p2}) _currentScore(
-      Match m,
-      List<MatchEvent> visible, {
-        required bool finished,
-      }) {
+    Match m,
+    List<MatchEvent> visible, {
+    required bool finished,
+  }) {
     if (finished && m.player1Score != null && m.player2Score != null) {
       return (p1: m.player1Score!, p2: m.player2Score!);
     }
@@ -181,8 +180,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     // First observation — do not replay historical events
     if (previousId == null) return;
 
-    final newEvents =
-    visible.where((e) => e.id > previousId).toList().reversed.toList();
+    final newEvents = visible
+        .where((e) => e.id > previousId)
+        .toList()
+        .reversed
+        .toList();
     if (newEvents.isEmpty) return;
 
     for (final e in newEvents) {
@@ -288,7 +290,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
             PhaseTransitionOverlay.show(context, phase: 'FULL_TIME');
             break;
           default:
-          // No overlay for shots/saves/blocks/etc — just the card
+            // No overlay for shots/saves/blocks/etc — just the card
             break;
         }
       });
@@ -344,11 +346,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
       playerId: playerId,
       eventData: type == 'GOAL' || type == 'PENALTY_SCORED'
           ? {
-        'score': {
-          'p1': (m.player1Score ?? 0) + 1,
-          'p2': m.player2Score ?? 0,
-        },
-      }
+              'score': {
+                'p1': (m.player1Score ?? 0) + 1,
+                'p2': m.player2Score ?? 0,
+              },
+            }
           : const {},
     );
 
@@ -420,12 +422,12 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
         ),
         floatingActionButton: kDebugMode
             ? FloatingActionButton(
-          mini: true,
-          backgroundColor: Colors.purple,
-          onPressed: _injectDebugEvent,
-          tooltip: 'Inject debug event',
-          child: const Icon(Icons.bug_report, color: Colors.white),
-        )
+                mini: true,
+                backgroundColor: Colors.purple,
+                onPressed: _injectDebugEvent,
+                tooltip: 'Inject debug event',
+                child: const Icon(Icons.bug_report, color: Colors.white),
+              )
             : null,
       ),
     );
@@ -487,7 +489,13 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     return Column(
       children: [
         _buildScoreHeader(m, mainColor, score, beforeKickoff),
-        _buildClockBar(mainColor, minute, beforeKickoff, finished),
+        _buildClockBar(
+          mainColor,
+          minute,
+          beforeKickoff,
+          finished,
+          m.maxGameMinute ?? 90,
+        ),
         const SizedBox(height: 8),
         Expanded(
           child: beforeKickoff
@@ -504,11 +512,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   // ---- Header with two manager cards ----
 
   Widget _buildScoreHeader(
-      Match m,
-      Color mainColor,
-      ({int p1, int p2}) score,
-      bool beforeKickoff,
-      ) {
+    Match m,
+    Color mainColor,
+    ({int p1, int p2}) score,
+    bool beforeKickoff,
+  ) {
     final screenWidth = MediaQuery.of(context).size.width;
     final cardWidth = ((screenWidth - 140) / 2).clamp(100.0, 120.0);
 
@@ -555,11 +563,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                   shadows: beforeKickoff
                       ? null
                       : [
-                    Shadow(
-                      color: mainColor.withAlpha(150),
-                      blurRadius: 12,
-                    ),
-                  ],
+                          Shadow(
+                            color: mainColor.withAlpha(150),
+                            blurRadius: 12,
+                          ),
+                        ],
                 ),
               ),
             ),
@@ -633,16 +641,17 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
   // ---- Clock bar ----
 
   Widget _buildClockBar(
-      Color mainColor,
-      double minute,
-      bool beforeKickoff,
-      bool finished,
-      ) {
+    Color mainColor,
+    double minute,
+    bool beforeKickoff,
+    bool finished,
+    int maxGameMinute,
+  ) {
     final progress = beforeKickoff
         ? 0.0
         : finished
         ? 1.0
-        : (minute / _maxGameMinute).clamp(0.0, 1.0);
+        : (minute / maxGameMinute).clamp(0.0, 1.0);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
@@ -681,7 +690,7 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
                 ),
               ),
               Text(
-                finished ? 'Match ended' : '$_maxGameMinute\'',
+                finished ? 'Match ended' : '$maxGameMinute\'',
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 10,
@@ -801,7 +810,11 @@ class _ActiveMatchScreenState extends State<ActiveMatchScreen>
     );
   }
 
-  Widget _buildResultFooter(Match m, Color mainColor, ({int p1, int p2}) score) {
+  Widget _buildResultFooter(
+    Match m,
+    Color mainColor,
+    ({int p1, int p2}) score,
+  ) {
     String result;
     Color resultColor;
     if (score.p1 > score.p2) {

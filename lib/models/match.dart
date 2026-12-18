@@ -18,6 +18,7 @@ class Match {
   final List<MatchEvent> events;
   final SquadModel player1Squad;
   final SquadModel player2Squad;
+  final int? maxGameMinute;   // ← NEW
 
   const Match({
     required this.id,
@@ -34,6 +35,7 @@ class Match {
     this.player1Score,
     this.player2Score,
     this.events = const [],
+    this.maxGameMinute,       // ← NEW
   });
 
   bool get isFinished =>
@@ -46,15 +48,17 @@ class Match {
 
   int get effectiveDurationSeconds => durationSeconds > 0 ? durationSeconds : 180;
 
-  /// Resolve a playerId to the player model, checking both squads.
+  /// Max game minute for the timeline mapping. Backend can override for
+  /// extra time / shootouts — falls back to 90.
+  int get effectiveMaxGameMinute =>
+      (maxGameMinute != null && maxGameMinute! > 0) ? maxGameMinute! : 90;
+
   SquadPlayerModel? findPlayer(int? playerId) {
     if (playerId == null) return null;
     return player1Squad.findPlayer(playerId)
         ?? player2Squad.findPlayer(playerId);
   }
 
-  /// Which side does a given userId belong to?
-  /// Returns 'home', 'away', or null if it matches neither.
   String? sideOfUser(int? userId) {
     if (userId == null) return null;
     if (userId == player1Id) return 'home';
@@ -83,5 +87,6 @@ class Match {
     player2Squad: SquadModel.fromJson(
       json['player2Squad'] as Map<String, dynamic>,
     ),
+    maxGameMinute: (json['maxGameMinute'] as num?)?.toInt(),   // ← NEW
   );
 }

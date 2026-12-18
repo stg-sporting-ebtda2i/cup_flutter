@@ -34,11 +34,10 @@ class _ActiveMatchBannerState extends State<ActiveMatchBanner> {
     // IN_PROGRESS
     final elapsed = now.difference(widget.match.startsAt).inSeconds;
     if (elapsed <= 0) return 'Starting now';
-    final duration = widget.match.durationSeconds > 0
-        ? widget.match.durationSeconds
-        : 180;
+    final duration = widget.match.effectiveDurationSeconds;
+    final maxMinute = widget.match.effectiveMaxGameMinute;
     final progress = (elapsed / duration).clamp(0.0, 1.0);
-    final minute = (progress * 90).toInt();
+    final minute = (progress * maxMinute).toInt();
     return "Live · $minute'";
   }
 
